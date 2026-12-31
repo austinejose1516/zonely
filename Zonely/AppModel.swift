@@ -108,11 +108,12 @@ final class AppModel {
     }
 
     /// Favourite places for the menu bar. Always the real time, never the planned one.
-    var menuBarText: String {
+    var menuBarTimes: [MenuBarTime] {
         let favourites = rows.filter(\.isFavourite)
-        return favourites
-            .map { "\(menuBarName(of: $0, among: favourites)) \(clockText(WallTime(now, in: $0.zone)))" }
-            .joined(separator: "   ")
+        return favourites.map { place in
+            let parts = TimeText.parts(WallTime(now, in: place.zone), is24Hour: is24Hour)
+            return MenuBarTime(label: menuBarName(of: place, among: favourites), digits: parts.digits, suffix: parts.suffix)
+        }
     }
 
     /// Only the flag, to save space. Two favourites in one country also need their names.

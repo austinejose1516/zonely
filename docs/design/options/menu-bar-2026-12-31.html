@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Zonely: pinned places in the menu bar</title><style>
+/* ---------- Page (not the app) ---------- */
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecf0; color: #1b2233; font: 14px/1.5 -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; } button { cursor: pointer; }
+.page { max-width: 1040px; margin: 0 auto; padding: 0 20px 80px; }
+.bar { position: sticky; top: 0; z-index: 50; background: #1b2233; color: #fff; padding: 10px 20px; }
+.bar > div { max-width: 1000px; margin: 0 auto; display: flex; gap: 14px; align-items: center; }
+#picks { flex: 1; margin: 0; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; color: #dfe4ee; }
+#copy { font-weight: 600; font-size: 13px; border: 0; border-radius: 8px; padding: 9px 14px; background: #f3b93f; color: #1b2233; }
+h1 { font-size: 26px; line-height: 1.2; margin: 30px 0 8px; } h2 { font-size: 19px; margin: 44px 0 4px; }
+.sub { max-width: 68ch; margin: 0 0 14px; color: #444d61; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 14px 0; }
+.tools label { display: flex; gap: 8px; align-items: center; } .tools input { width: 210px; }
+.tools button, .pick { font-weight: 600; font-size: 13px; border: 1px solid #b9c0cd; background: #fff; border-radius: 8px; padding: 4px 12px; }
+.tools button[aria-pressed=true], .on .pick { background: #1b2233; color: #fff; border-color: #1b2233; }
+.opts { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); }
+.opt { background: #fff; border-radius: 14px; padding: 16px; cursor: pointer; outline: 1px solid #d3d8e0; min-width: 0; }
+.opt:hover { outline-color: #8a94a8; } .opt.on { outline: 3px solid #1b2233; }
+.ohead { display: flex; gap: 10px; align-items: center; } .ohead h3 { margin: 0; font-size: 15.5px; flex: 1; }
+.rec { font-size: 12.5px; background: #fdf1d3; color: #4d3500; border-radius: 8px; padding: 3px 9px; }
+.opt p { margin: 8px 0 12px; color: #444d61; } .wide { font-size: 12.5px; color: #444d61; margin-top: 8px; }
+:focus-visible { outline: 3px solid #2f6fde; outline-offset: 2px; }
+
+/* ---------- Menu bar ---------- */
+.mb { height: 38px; border-radius: 9px; padding: 0 12px; display: flex; align-items: center; justify-content: flex-end; gap: 16px; overflow: hidden; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.mb.dark { --ink: #fff; --soft: rgba(255,255,255,.17); --line: rgba(255,255,255,.34); --ok: #3ddc68; background: linear-gradient(90deg,#12142a,#1c1a33); color: var(--ink); }
+.mb.light { --ink: #16181d; --soft: rgba(0,0,0,.09); --line: rgba(0,0,0,.28); --ok: #128a37; background: linear-gradient(90deg,#d9e6f0,#efe6dc); color: var(--ink); }
+.sys { display: flex; align-items: center; gap: 14px; flex: none; } .sys svg { display: block; }
+.z { display: flex; align-items: center; flex: none; font-variant-numeric: tabular-nums; }
+.p { display: flex; align-items: center; gap: 5px; height: 22px; }
+.p.night.fade > * { opacity: .55; }
+.f { position: relative; font-size: 14px; line-height: 1; } .t small { font-size: 9.5px; font-weight: 600; margin-left: 1.5px; opacity: .85; }
+.sym { font-size: 10px; margin-left: 3px; }
+.work.dot .f::after { content: ''; position: absolute; right: -3px; bottom: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 1.2px #14162b; } .light .work.dot .f::after { box-shadow: 0 0 0 1.2px #fff; }
+.lines .p + .p { margin-left: 9px; padding-left: 10px; position: relative; } .lines .p + .p::before { content: ''; position: absolute; left: 0; top: 4px; height: 14px; width: 1px; background: var(--line); opacity: 1; }
+.pills { gap: 5px; } .pills .p { background: var(--soft); border-radius: 11px; padding: 0 9px 0 7px; }
+.capsule { background: var(--soft); border-radius: 7px; } .capsule .p { padding: 0 9px; } .capsule .p + .p { box-shadow: -1px 0 0 var(--line); }
+.sky { gap: 4px; } .sky .p { border-radius: 7px; padding: 0 8px 0 6px; } .sky .p.night.fade > * { opacity: .8; }
+.sky .s-night { background: #26315f; color: #e8ecff; } .sky .s-dawn { background: #f6b987; color: #3a1c05; } .sky .s-day { background: #8fd0f7; color: #06263c; } .sky .s-dusk { background: #7d4577; color: #ffeefb; }
+.ring { gap: 12px; } .ring .f { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--ink) calc(var(--day) * 1%), var(--line) 0); } .ring .work.dot .f { background: conic-gradient(var(--ok) calc(var(--day) * 1%), var(--line) 0); } .ring .work.dot .f::after { display: none; }
+.ring .f b { width: 16px; height: 16px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-weight: 400; font-size: 24px; line-height: 16px; }
+.stack { gap: 11px; } .stack .two { display: grid; line-height: 10.5px; } .stack .n { font-size: 8.5px; font-weight: 600; opacity: .8; letter-spacing: .02em; } .stack .t { font-size: 11.5px; font-weight: 600; } .stack .t small { font-size: 8px; } .stack .f { font-size: 16px; }
+.here .sys, .big .sys:last-child span { display: none; } .here .mb { justify-content: center; }
+.now { gap: 11px; } .big { zoom: 1.9; margin-bottom: 8px; }
+@media (max-width: 760px) { .big { zoom: 1.2; } }
+</style></head><body>
+<div class="bar"><div><pre id="picks"></pre><button id="copy">Copy picks</button></div></div>
+<div class="page">
+<h1>Pinned places in the menu bar</h1>
+<p class="sub">The logo is gone in all of these. It comes back only when nothing is pinned. Click an option to pick it. The bars at the top show your picks together.</p>
+<div class="tools"><span id="counts"></span><button id="theme">Show light bar</button><label>Try another time <input id="shift" type="range" min="-12" max="12" step="0.5" value="0" aria-label="Hours from now"></label><span id="when"></span></div>
+<div id="final"></div><div id="out"></div></div>
+<script>
+const PLACES = [['US', 'San Jose', 'America/Los_Angeles'], ['CO', 'Colombia', 'America/Bogota'], ['IE', 'Ireland', 'Europe/Dublin'], ['FR', 'France', 'Europe/Paris']];
+const PARTS = [
+  { key: 'A', title: 'A. How do we separate the places?', sub: 'The number under each one is how much space it takes. Less is better, because on a MacBook the camera area hides items when the bar is full.', best: 'lines', options: [
+    ['lines', 'Thin lines', 'Calm, and looks like a part of macOS. A thin line shows where one place ends.'],
+    ['pills', 'Soft pills', 'Each place has its own soft shape. Very clear, but takes more space.'],
+    ['capsule', 'One box with parts', 'All places sit in one box, so you see that it is one app.'],
+    ['sky', 'Sky colours', 'The colour shows the sky there: dark blue at night, orange in the morning, light blue in the day, purple in the evening. The most fun, but also the loudest.'],
+    ['ring', 'Day ring', 'A round flag with a ring. The ring fills from midnight to midnight, so a half ring is noon. Pretty, but you must learn it.'],
+    ['stack', 'Two lines', 'The name is small on top, with the time below. No guessing the flag, but the text is small.'],
+    ['now', 'Only space', 'What you have now, without the logo.'] ] },
+  { key: 'B', title: 'B. How do we show am and pm?', sub: 'If you switch to 24-hour time, this is not needed.', best: 'small', options: [
+    ['small', 'Small am / pm', 'Same as in the panel. The digits stand out more.'],
+    ['full', 'Normal am / pm', 'As it is now.'],
+    ['sym', 'Sun or moon', 'Day or night in one small sign. But near sunrise and sunset, you must think if it is am or pm.'] ] },
+  { key: 'C', title: 'C. Do we show who is at work?', sub: 'Then you know if you can call, without opening the panel. Move the time slider at the top to see it change.', best: 'dotfade', options: [
+    ['dotfade', 'Green dot, and night fades', 'Same signs as in the panel: a green dot at work, and faded at night.'],
+    ['dot', 'Green dot only', 'All times stay equally strong.'],
+    ['none', 'No sign', 'Only flags and times.'] ] } ];
+const KEY = 'zonely-menu-bar';
+let picks = Object.fromEntries(PARTS.map(p => [p.key, p.best])), theme = 'dark', count = 3, shift = 0;
+try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; for (const p of PARTS) if (p.options.some(o => o[0] === old[p.key])) picks[p.key] = old[p.key]; } catch {}
+const flagOf = code => String.fromCodePoint(...[...code].map(c => 0x1F1A5 + c.charCodeAt(0)));
+function wall(zone) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(Date.now() + shift * 36e5)).map(x => [x.type, x.value])); return { h: +p.hour, m: p.minute, off: ['Sat', 'Sun'].includes(p.weekday) }; }
+function place([code, name, zone], cfg) {
+  const w = wall(zone), start = code === 'CO' ? 8 : 9, end = code === 'FR' ? 18 : 17;
+  const night = w.h < 7 || w.h >= 22, work = !w.off && w.h >= start && w.h < end, sun = w.h >= 7 && w.h < 18, half = w.h < 12 ? 'am' : 'pm';
+  const sky = w.h < 6 || w.h >= 21 ? 'night' : w.h < 9 ? 'dawn' : w.h < 17 ? 'day' : 'dusk';
+  const suffix = { small: `<small>${half}</small>`, full: ` ${half}`, sym: `<span class="sym">${sun ? '☀\uFE0E' : '☾'}</span>` }[cfg.B];
+  const time = `<span class="t">${w.h % 12 || 12}:${w.m}${suffix}</span>`, flag = flagOf(code);
+  return `<span class="p s-${sky} ${work ? 'work' : ''} ${night && !work ? 'night' : ''} ${cfg.C !== 'none' ? 'dot' : ''} ${cfg.C === 'dotfade' ? 'fade' : ''}" style="--day:${((w.h * 60 + +w.m) / 14.4).toFixed(1)}"><span class="f">${cfg.A === 'ring' ? `<b>${flag}</b>` : flag}</span>${cfg.A === 'stack' ? `<span class="two"><span class="n">${name}</span>${time}</span>` : time}</span>`; }
+const SYS = `<span class="sys"><svg width="17" height="13" viewBox="0 0 17 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 14 0M4 7.3a6.4 6.4 0 0 1 9 0"/><circle cx="8.5" cy="10.6" r=".9" fill="currentColor"/></svg></span>`;
+const END = `<span class="sys"><svg width="15" height="14" viewBox="0 0 15 14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="13" height="5" rx="2.5"/><rect x="1" y="8" width="13" height="5" rx="2.5"/><circle cx="4" cy="3.5" r="1" fill="currentColor"/><circle cx="11" cy="10.5" r="1" fill="currentColor"/></svg><span>Thu 31 Dec</span></span>`;
+const strip = (cfg, tone, extra = '') => `<div class="mb ${tone} ${extra}">${SYS}<span class="z ${cfg.A}">${PLACES.slice(0, count).map(p => place(p, cfg)).join('')}</span>${END}</div>`;
+document.getElementById('counts').innerHTML = [1, 2, 3, 4].map(n => `<button data-count="${n}">${n} pinned</button>`).join(' ');
+document.getElementById('final').innerHTML = '<h2>Your picks together</h2><p class="sub">Large, then at real size on a dark and a light bar.</p><div id="fbars"></div><div class="wide" id="fw"></div>';
+document.getElementById('out').innerHTML = PARTS.map(p => `<h2>${p.title}</h2><p class="sub">${p.sub}</p><div class="opts">${p.options.map(([key, title, text]) => `<div class="opt" data-part="${p.key}" data-key="${key}"><div class="ohead"><h3>${title}</h3>${p.best === key ? '<span class="rec">Recommended</span>' : ''}<button class="pick">Pick</button></div><p>${text}</p><div class="here"></div><div class="wide"></div></div>`).join('')}</div>`).join('');
+const summary = () => PARTS.map(p => `${p.title.slice(3)} ${p.options.find(o => o[0] === picks[p.key])[1]}`).join('\n');
+const widthOf = el => `${Math.round(el.querySelector('.z').getBoundingClientRect().width)} points wide`;
+function draw() {
+  const f = document.getElementById('fbars'); f.innerHTML = strip(picks, theme, 'big') + strip(picks, 'dark') + '<div style="height:8px"></div>' + strip(picks, 'light');
+  document.getElementById('fw').textContent = widthOf(f.children[1]);
+  for (const o of document.querySelectorAll('.opt')) { const on = picks[o.dataset.part] === o.dataset.key; o.classList.toggle('on', on);
+    o.querySelector('.here').innerHTML = strip({ ...picks, [o.dataset.part]: o.dataset.key }, theme); o.querySelector('.wide').textContent = widthOf(o);
+    const b = o.querySelector('.pick'); b.textContent = on ? 'Picked' : 'Pick'; b.setAttribute('aria-pressed', on); }
+  for (const b of document.querySelectorAll('[data-count]')) b.setAttribute('aria-pressed', +b.dataset.count === count);
+  document.getElementById('when').textContent = shift ? `${shift > 0 ? '+' : ''}${shift}h from now` : 'Now';
+  document.getElementById('picks').textContent = summary(); }
+document.getElementById('shift').addEventListener('input', e => { shift = +e.target.value; draw(); });
+addEventListener('click', async e => {
+  if (e.target.dataset.count) { count = +e.target.dataset.count; return draw(); }
+  if (e.target.id === 'theme') { theme = theme === 'dark' ? 'light' : 'dark'; e.target.textContent = theme === 'dark' ? 'Show light bar' : 'Show dark bar'; return draw(); }
+  if (e.target.id === 'copy') { const text = 'Zonely menu bar picks\n' + summary();
+    try { await navigator.clipboard.writeText(text); } catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+    e.target.textContent = 'Copied'; return setTimeout(() => e.target.textContent = 'Copy picks', 1500); }
+  const o = e.target.closest('.opt'); if (o) { picks[o.dataset.part] = o.dataset.key; try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {} draw(); } });
+draw(); setInterval(draw, 10000);
+</script></body></html>

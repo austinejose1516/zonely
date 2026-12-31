@@ -222,7 +222,8 @@ struct LogicTests {
         let second = makeModel(store)
         #expect(second.rows[0].name == "Dublin office")
         #expect(second.rows[1].name == "Colombia")
-        #expect(second.menuBarText == "🇮🇪 04:09")
+        #expect(second.menuBarTimes == [MenuBarTime(label: "🇮🇪", digits: "04:09", suffix: nil)])
+        #expect(MenuBarTitle.text(for: second.menuBarTimes).string == "🇮🇪 04:09")
     }
 
     @Test func menuBarShowsNamesOnlyWhenFlagsRepeat() {
@@ -230,7 +231,9 @@ struct LogicTests {
         model.toggleFavourite(model.rows[0])
         model.add(model.cities.search("new york city")[0])
         model.rows.filter { $0.country == "USA" }.forEach(model.toggleFavourite)
-        #expect(model.menuBarText == "🇮🇪 4:09 am   🇺🇸 San Jose 8:09 pm   🇺🇸 New York City 11:09 pm")
+        #expect(model.menuBarTimes.map(\.label) == ["🇮🇪", "🇺🇸 San Jose", "🇺🇸 New York City"])
+        #expect(MenuBarTitle.text(for: model.menuBarTimes).string == "🇮🇪 4:09am|🇺🇸 San Jose 8:09pm|🇺🇸 New York City 11:09pm")
+        #expect(MenuBarTitle.text(for: []).length == 0)
     }
 
     @Test func travelMovesHomeAndKeepsTheOldOne() {

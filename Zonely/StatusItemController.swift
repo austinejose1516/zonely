@@ -23,8 +23,6 @@ final class StatusItemController: NSObject {
     }
 
     private func setUpStatusItem() {
-        statusItem.button?.image = .timeline
-        statusItem.button?.imagePosition = .imageLeading
         statusItem.button?.target = self
         statusItem.button?.action = #selector(toggle)
         statusItem.button?.setAccessibilityLabel("Zonely")
@@ -44,8 +42,9 @@ final class StatusItemController: NSObject {
     /// Runs again each time a setting or a favourite time changes.
     private func applySettings() {
         withObservationTracking {
-            let text = model.menuBarText
-            statusItem.button?.title = text.isEmpty ? "" : " " + text
+            let times = model.menuBarTimes
+            statusItem.button?.attributedTitle = MenuBarTitle.text(for: times)
+            statusItem.button?.image = times.isEmpty ? .timeline : nil // the flags are enough to find the app
             NSApp.appearance = model.theme.appearance
             shortcuts.listen(for: model.shortcut)
         } onChange: { [weak self] in

@@ -10,6 +10,7 @@ Mockups, all in `docs/design/options/`:
 - `panel-5-2026-12-31.html`: spacing and details. Picked: More air, Small labels, 360 wide
 - `panel-6-2026-12-31.html`: work hours. Picked: Drag the ends, Day buttons
 - `panel-7-2026-12-31.html`: order and flags. Picked: Edit order in the ··· menu, handle in place of the sun or moon, small flag before the name
+- `menu-bar-2026-12-31.html`: pinned places in the menu bar. Picked: Thin lines, Small am / pm, No sign
 
 ## Goal
 
@@ -83,7 +84,8 @@ It happens inside the same panel. No new window.
 ## Other functions
 
 - Right-click a place: rename, favourite, remove.
-- A favourite place stays on top, and its time shows next to the menu bar icon.
+- A favourite place stays on top, and its time shows in the menu bar.
+- **Menu bar:** each favourite shows its flag and time, with a small am or pm and a thin line between places. The icon shows only when there is no favourite.
 - **Menu bar icon:** a small timeline. Three short bars that start at different times, with a line for now. One colour, so macOS can make it black or white to fit the menu bar.
 - More holds: edit order, sort (my order, time difference, name), 12 or 24 hour, theme, background, keyboard shortcut, open at login, Quit.
 - Your local place follows the time zone of the Mac.
