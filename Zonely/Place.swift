@@ -9,8 +9,18 @@ struct Place: Codable, Identifiable, Hashable {
     var latitude: Double
     var longitude: Double
     var isFavourite = false
+    /// Set only when the user changed the usual hours.
+    var ownWorkHours: WorkHours?
+    /// Set only when the user changed the work days. 0 is Thursday.
+    var ownDaysOff: Set<Int>?
 
     var zone: TimeZone { TimeZone(identifier: zoneID) ?? .gmt }
+
+    /// The region without the state: "USA" for "California, USA".
+    var country: String { region.components(separatedBy: ", ").last ?? region }
+    var workHours: WorkHours { ownWorkHours ?? .usual(in: country) }
+    var daysOff: Set<Int> { ownDaysOff ?? Weekend.days(in: country) }
+    var hasOwnWork: Bool { ownWorkHours != nil || ownDaysOff != nil }
 
     func isSameSpot(as other: Place) -> Bool {
         zoneID == other.zoneID

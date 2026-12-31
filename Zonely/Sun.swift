@@ -25,6 +25,12 @@ enum Sun {
         return State(isUp: days[1] == .alwaysUp, next: nil)
     }
 
+    /// Sunrise to sunset on the day with this noon. Nil when the sun does not rise or set.
+    static func daylight(near noon: Date, latitude: Double, longitude: Double) -> DateInterval? {
+        guard case .normal(let sunrise, let sunset) = solarDay(near: noon, dayShift: 0, latitude: latitude, longitude: longitude) else { return nil }
+        return DateInterval(start: sunrise, end: sunset)
+    }
+
     private enum SolarDay: Equatable {
         case normal(sunrise: Date, sunset: Date)
         case alwaysUp

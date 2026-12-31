@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Search for a city or country and add it. Takes the space of the list and the slider.
 struct FindView: View {
-    private static let resultsHeight: CGFloat = 305
+    private static let resultsHeight: CGFloat = 368
 
     let model: AppModel
     @State private var query = ""

@@ -9,6 +9,7 @@ struct WallTime: Equatable {
     let hour: Int
     let minute: Int
     let offset: Int
+    var weekday: Int { TimeText.weekdayIndex(day) }
 
     init(_ date: Date, in zone: TimeZone) {
         offset = zone.secondsFromGMT(for: date)
@@ -51,9 +52,22 @@ enum TimeText {
         return [digits, suffix].compactMap { $0 }.joined(separator: " ")
     }
 
+    /// 0 is Thursday, 2 is Saturday, 3 is Sunday.
+    static func weekdayIndex(_ day: Int) -> Int { ((day % 7) + 7) % 7 }
+
+    static func weekday(_ day: Int) -> String { weekdays[weekdayIndex(day)] }
+
+    /// Minutes after midnight as "9 am", "9:15 am" or "09:15".
+    static func minuteOfDay(_ minuteOfDay: Int, is24Hour: Bool) -> String {
+        let (hour, minute) = minuteOfDay.quotientAndRemainder(dividingBy: 60)
+        guard !is24Hour else { return String(format: "%02d:%02d", hour, minute) }
+        let digits = "\(hour % 12 == 0 ? 12 : hour % 12)" + (minute == 0 ? "" : String(format: ":%02d", minute))
+        return digits + (hour % 24 < 12 ? " am" : " pm")
+    }
+
     /// "Thu 31 Dec", or "Thu 31" when `isShort`.
     static func date(day: Int, isShort: Bool = false) -> String {
-        let weekday = weekdays[((day % 7) + 7) % 7]
+        let weekday = self.weekday(day)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         let date = Date(timeIntervalSince1970: Double(day * WallTime.secondsPerDay))
@@ -64,9 +78,19 @@ enum TimeText {
 
     /// "+5h 30m", "−8h", "+45m".
     static func signedDuration(seconds: Int) -> String {
+        (seconds < 0 ? "−" : "+") + duration(seconds: seconds)
+    }
+
+    /// The hour difference to your own place: "+5h 30m" or "Same time".
+    static func difference(seconds: Int) -> String {
+        seconds == 0 ? "Same time" : signedDuration(seconds: seconds)
+    }
+
+    /// "5h 30m", without a sign.
+    static func duration(seconds: Int) -> String {
         let minutes = abs(seconds) / 60
         let parts = [minutes / 60 > 0 ? "\(minutes / 60)h" : nil, minutes % 60 > 0 ? "\(minutes % 60)m" : nil]
         let text = parts.compactMap { $0 }.joined(separator: " ")
-        return (seconds < 0 ? "−" : "+") + (text.isEmpty ? "0m" : text)
+        return text.isEmpty ? "0m" : text
     }
 }

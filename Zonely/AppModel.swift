@@ -11,6 +11,7 @@ struct PlaceTime: Identifiable {
     let sun: Sun.State
 
     var id: UUID { place.id }
+    var dayPart: DayPart { DayPart(at: wall, in: place) }
 }
 
 @Observable
@@ -33,6 +34,10 @@ final class AppModel {
     /// The moment the user plans for. Nil means now.
     private(set) var planned: Date?
     private(set) var newPlaceID: UUID?
+    /// The place that shows its details.
+    private(set) var openPlaceID: UUID?
+    /// True while the open place also shows the editor for its work hours.
+    var isEditingHours = false
     private(set) var placesBeforeChange: [Place]?
     private var undoTimer: Task<Void, Never>?
     var mode = Mode.list
@@ -109,7 +114,13 @@ final class AppModel {
 
     var home: Place { saved.home }
 
+    /// Favourites first. The chosen order counts inside each group.
     var rows: [Place] {
+        let sorted = sortedPlaces
+        return sorted.filter(\.isFavourite) + sorted.filter { !$0.isFavourite }
+    }
+
+    private var sortedPlaces: [Place] {
         let others = saved.places.filter { !($0.name == home.name && $0.zoneID == home.zoneID) }
         switch saved.sort {
         case .added: return others
@@ -148,6 +159,29 @@ final class AppModel {
 
     func toggleFavourite(_ place: Place) {
         update(place) { $0.isFavourite.toggle() }
+    }
+
+    func setWorkHours(_ hours: WorkHours, for place: Place) {
+        update(place) { $0.ownWorkHours = hours }
+    }
+
+    /// Turns one work day on or off. One work day always stays.
+    func toggleWorkDay(_ day: Int, for place: Place) {
+        let daysOff = place.daysOff.symmetricDifference([day])
+        guard daysOff.count < 7 else { return }
+        update(place) { $0.ownDaysOff = daysOff }
+    }
+
+    func resetWork(for place: Place) {
+        update(place) {
+            $0.ownWorkHours = nil
+            $0.ownDaysOff = nil
+        }
+    }
+
+    func toggleDetails(of place: Place) {
+        openPlaceID = openPlaceID == place.id ? nil : place.id
+        isEditingHours = false
     }
 
     private func update(_ place: Place, change: (inout Place) -> Void) {
@@ -211,5 +245,7 @@ final class AppModel {
     func panelDidClose() {
         mode = .list
         planned = nil
+        openPlaceID = nil
+        isEditingHours = false
     }
 }

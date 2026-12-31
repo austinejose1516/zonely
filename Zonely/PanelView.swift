@@ -2,12 +2,37 @@ import ServiceManagement
 import SwiftUI
 
 enum Layout {
-    static let width: CGFloat = 320
+    static let width: CGFloat = 360
     static let edge: CGFloat = 8
     static let inset: CGFloat = 12
-    static let rowHeight: CGFloat = 44
-    static let maxVisibleRows = 10
+    static let rowHeight: CGFloat = 48
+    static let rowGap: CGFloat = 8
+    static let favouriteRowHeight: CGFloat = 52
+    static let maxListHeight = rowHeight * 9 + rowGap * 8
     static let corner: CGFloat = 20
+    /// Clear space around the glass, so its soft shadow is not cut into a square. The top one is the gap under the menu bar.
+    static let shadowSpace = NSEdgeInsets(top: 6, left: 28, bottom: 36, right: 28)
+
+    static func rowHeight(of place: Place) -> CGFloat {
+        place.isFavourite ? favouriteRowHeight : rowHeight
+    }
+}
+
+extension Animation {
+    /// For places that open, close and move. No bounce, because a bounce shakes the edge of the glass.
+    static let panel = Animation.smooth(duration: 0.28)
+}
+
+/// The glass at the top of a taller clear window. The window keeps its size, so only the glass moves.
+struct PanelWindowView: View {
+    let model: AppModel
+    let onResize: (CGSize) -> Void
+
+    var body: some View {
+        PanelView(model: model, onResize: onResize)
+            .padding(.top, Layout.shadowSpace.top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
 }
 
 struct PanelView: View {
@@ -34,17 +59,36 @@ struct PanelView: View {
     }
 
     private var placeList: some View {
-        ScrollViewReader { scroll in
+        let rows = model.rows
+        let favourites = rows.filter(\.isFavourite)
+        let others = rows.filter { !$0.isFavourite }
+        let gaps = Layout.rowGap * CGFloat(max(rows.count - 1, 0))
+        let height = rows.reduce(gaps) { $0 + Layout.rowHeight(of: $1) + PlaceDetails.height(of: $1, in: model) }
+        return ScrollViewReader { scroll in
             ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(model.rows) { place in
-                        PlaceRow(model: model, time: model.time(for: place)).id(place.id)
+                VStack(spacing: Layout.rowGap) {
+                    if !favourites.isEmpty {
+                        list(favourites)
+                            .background { RoundedRectangle(cornerRadius: 12).fill(.softFill).padding(.horizontal, Layout.edge) }
                     }
+                    if !others.isEmpty { list(others) }
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(height: CGFloat(min(model.rows.count, Layout.maxVisibleRows)) * Layout.rowHeight)
+            .scrollIndicators(height > Layout.maxListHeight ? .automatic : .never) // no scroll bar flash while a place opens
+            .frame(height: min(height, Layout.maxListHeight))
             .onAppear { scroll.scrollTo(model.newPlaceID) }
+            .onChange(of: [model.openPlaceID != nil, model.isEditingHours]) {
+                if let id = model.openPlaceID { withAnimation(.panel) { scroll.scrollTo(id) } } // in a long list, the details can open below the edge
+            }
+        }
+    }
+
+    private func list(_ places: [Place]) -> some View {
+        VStack(spacing: Layout.rowGap) {
+            ForEach(places) { place in
+                PlaceRow(model: model, time: model.time(for: place)).id(place.id)
+            }
         }
     }
 }
@@ -58,7 +102,7 @@ private struct Footer: View {
                 .buttonStyle(.glass)
             Spacer()
             if model.placesBeforeChange != nil {
-                Button("Undo") { withAnimation(.snappy) { model.undoLastChange() } }
+                Button("Undo") { withAnimation(.panel) { model.undoLastChange() } }
                     .buttonStyle(.glass)
             }
             MoreMenu(model: model)

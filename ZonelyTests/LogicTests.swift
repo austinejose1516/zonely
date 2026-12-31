@@ -171,4 +171,130 @@ struct LogicTests {
         #expect(model.home.name == "India")
         #expect(model.rows.map(\.name) == ["Ireland", "Colombia", "France", "China", "Sri Lanka", "San Jose"])
     }
+
+    private func makePlace(_ region: String, zoneID: String = "GMT") -> Place {
+        Place(name: "Test", region: region, zoneID: zoneID, latitude: 51.5, longitude: 0)
+    }
+
+    private func date(_ text: String) throws -> Date {
+        try #require(ISO8601DateFormatter().date(from: text))
+    }
+
+    @Test(arguments: [
+        ("2026-12-31T09:00:00Z", DayPart.work), ("2026-12-31T16:59:00Z", .work), ("2026-12-31T17:00:00Z", .late),
+        ("2026-12-31T07:00:00Z", .early), ("2026-12-31T06:59:00Z", .night), ("2026-12-31T22:00:00Z", .night),
+        ("2027-01-01T12:00:00Z", .work), ("2027-01-02T12:00:00Z", .weekend), ("2027-01-03T23:00:00Z", .night),
+    ])
+    func partOfTheDay(moment: String, expected: DayPart) throws {
+        let wall = WallTime(try date(moment), in: .gmt)
+        #expect(DayPart(at: wall, in: makePlace("Ireland")) == expected)
+    }
+
+    @Test func eachCountryHasItsOwnWeekend() throws {
+        let friday = WallTime(try date("2027-01-01T12:00:00Z"), in: .gmt)
+        let sunday = WallTime(try date("2027-01-03T12:00:00Z"), in: .gmt)
+        #expect(DayPart(at: friday, in: makePlace("Saudi Arabia")) == .weekend)
+        #expect(DayPart(at: sunday, in: makePlace("Saudi Arabia")) == .work)
+        #expect(makePlace("Saudi Arabia").workDaysText == "Sun–Thu")
+        #expect(makePlace("Iran").workDaysText == "Sat–Thu")
+        for region in ["India", "UAE", "California, USA", ""] { #expect(makePlace(region).workDaysText == "Mon–Fri") }
+    }
+
+    @Test func workStatusCountsToTheNextChange() throws {
+        let ireland = makePlace("Ireland")
+        #expect(ireland.workStatusText(at: try date("2026-12-31T14:25:00Z")) == "2h 35m left")
+        #expect(ireland.workStatusText(at: try date("2026-12-31T07:25:00Z")) == "in 1h 35m")
+        #expect(ireland.workStatusText(at: try date("2027-01-01T18:00:00Z")) == "starts Mon")
+    }
+
+    @Test func clockChanges() throws {
+        let winter = try #require(makePlace("Ireland", zoneID: "Europe/Dublin").nextClockChange(after: morning))
+        #expect(winter.date == (try date("2027-03-28T01:00:00Z")) && winter.shift == 3600)
+        let summer = try #require(makePlace("Ireland", zoneID: "Europe/Dublin").nextClockChange(after: winter.date + 60))
+        #expect(summer.shift == -3600)
+        #expect(makePlace("India", zoneID: "Asia/Kolkata").nextClockChange(after: morning) == nil)
+    }
+
+    @Test func daylightIsOnTheSameDay() throws {
+        let sanJose = Place.defaults[5]
+        let day = WallTime(morning, in: california).day
+        let noon = WallTime.date(day: day, hour: 12, minute: 0, in: california)
+        let sun = try #require(Sun.daylight(near: noon, latitude: sanJose.latitude, longitude: sanJose.longitude))
+        #expect(WallTime(sun.start, in: california).day == day && WallTime(sun.end, in: california).day == day)
+        #expect((9.0...10.0).contains(sun.duration / 3600))
+    }
+
+    @Test func minutesOfTheDay() {
+        #expect([0, 555, 720, 1065, 1440].map { TimeText.minuteOfDay($0, is24Hour: false) } == ["12 am", "9:15 am", "12 pm", "5:45 pm", "12 am"])
+        #expect(TimeText.minuteOfDay(555, is24Hour: true) == "09:15")
+    }
+
+    @Test func workHoursMoveInQuarterHours() throws {
+        let hours = WorkHours()
+        #expect(hours.moving(.start, to: 561).start == 555)
+        #expect(hours.moving(.start, to: 2000).start == hours.end - 15)
+        #expect(hours.moving(.end, to: 0).end == hours.start + 15)
+        #expect(hours.moving(.end, to: 9999).end == 1440)
+        var place = makePlace("Ireland")
+        place.ownWorkHours = WorkHours(start: 555, end: 1065)
+        #expect(DayPart(at: WallTime(try date("2026-12-31T09:14:00Z"), in: .gmt), in: place) == .early)
+        #expect(DayPart(at: WallTime(try date("2026-12-31T09:15:00Z"), in: .gmt), in: place) == .work)
+        #expect(DayPart(at: WallTime(try date("2026-12-31T17:45:00Z"), in: .gmt), in: place) == .late)
+        #expect(place.workStatusText(at: try date("2026-12-31T17:00:00Z")) == "45m left")
+        place.ownWorkHours = WorkHours(start: 1200, end: 1440)
+        #expect(place.workStatusText(at: try date("2026-12-31T23:30:00Z")) == "30m left")
+    }
+
+    @Test func workDaysCanChange() throws {
+        let model = makeModel()
+        var ireland: Place { model.rows[0] }
+        let friday = 1, sunday = 3, wednesday = 6
+        model.toggleWorkDay(friday, for: ireland)
+        model.toggleWorkDay(sunday, for: ireland)
+        #expect(ireland.workDaysText == "Sun–Thu")
+        #expect(DayPart(at: WallTime(try date("2027-01-03T12:00:00Z"), in: .gmt), in: ireland) == .work)
+        model.toggleWorkDay(wednesday, for: ireland)
+        #expect(ireland.workDaysText == "4 days")
+        for day in 0..<7 where !ireland.daysOff.contains(day) { model.toggleWorkDay(day, for: ireland) }
+        #expect(ireland.daysOff.count == 6)
+        #expect(ireland.workDaysText.count == 3)
+        model.resetWork(for: ireland)
+        #expect(ireland.workDaysText == "Mon–Fri" && !ireland.hasOwnWork)
+    }
+
+    @Test func favouritesComeFirst() {
+        let model = makeModel()
+        model.toggleFavourite(model.rows[3])
+        #expect(model.rows.map(\.name) == ["China", "Ireland", "Colombia", "France", "Sri Lanka", "San Jose"])
+        model.toggleFavourite(model.rows[0])
+        #expect(model.rows[0].name == "Ireland")
+    }
+
+    @Test func ownWorkHoursAreSaved() {
+        let store = UserDefaults(suiteName: "test-\(UUID())")!
+        let first = makeModel(store)
+        #expect(first.rows[1].workHours == WorkHours(start: 480, end: 1020))
+        first.setWorkHours(WorkHours(start: 615, end: 1140), for: first.rows[1])
+        #expect(makeModel(store).rows[1].workHours == WorkHours(start: 615, end: 1140))
+        first.resetWork(for: first.rows[1])
+        #expect(makeModel(store).rows[1].workHours == WorkHours(start: 480, end: 1020))
+    }
+
+    @Test func fullHoursFromATestBuildStay() throws {
+        let old = try JSONDecoder().decode(WorkHours.self, from: Data(#"{"start":10,"end":19}"#.utf8))
+        #expect(old == WorkHours(start: 600, end: 1140))
+        #expect(try JSONDecoder().decode(WorkHours.self, from: JSONEncoder().encode(old)) == old)
+    }
+
+    /// Version 0.2.0 saved places without work hours. An update must not lose them.
+    @Test func placesFromTheOldVersionStay() throws {
+        let store = UserDefaults(suiteName: "test-\(UUID())")!
+        let place = #"{"id":"6B29FC40-CA47-1067-B31D-00DD010662DA","name":"%@","region":"India","zoneID":"Asia/Kolkata","latitude":9.9,"longitude":76.2,"isFavourite":true}"#
+        let home = place.replacingOccurrences(of: "%@", with: "Home"), old = place.replacingOccurrences(of: "%@", with: "Old").replacingOccurrences(of: "02DA", with: "02DB")
+        let json = #"{"home":\#(home),"places":[\#(old)],"is24Hour":true,"theme":"Dark","sort":"Name","shortcut":"\#(Shortcut.none.rawValue)"}"#
+        store.set(Data(json.utf8), forKey: SavedState.key)
+        let model = makeModel(store)
+        #expect(model.rows.map(\.name) == ["Old"])
+        #expect(model.is24Hour)
+    }
 }

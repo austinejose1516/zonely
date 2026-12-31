@@ -2,7 +2,13 @@
 
 Status: approved by Austine on 2026-12-31. Built in Swift.
 
-Mockups: `docs/design/options/panel-3-2026-12-31.html` (panel) and `docs/design/options/add-place-2026-12-31.html` (add a place)
+Mockups, all in `docs/design/options/`:
+
+- `panel-3-2026-12-31.html`: the first panel
+- `add-place-2026-12-31.html`: add a place
+- `panel-4-2026-12-31.html`: what is important. Picked: Strong and faded, Three lines, Soft label
+- `panel-5-2026-12-31.html`: spacing and details. Picked: More air, Small labels, 360 wide
+- `panel-6-2026-12-31.html`: work hours. Picked: Drag the ends, Day buttons
 
 ## Goal
 
@@ -10,11 +16,11 @@ A simple world clock in the menu bar. It does two jobs: a quick look at a time, 
 
 ## Layout, top to bottom
 
-The panel is 320 points wide and about 490 high with 7 places.
+The panel is 360 points wide and about 550 high with 7 places.
 
 1. **Your time.** Its own box with a soft background. Sun or moon, name (17 points), house icon and date (13 points) on the left. Time on the right at 34 points. The sun or moon and the name line up with the rows below. When the day is Yesterday or Tomorrow, the date is short ("Fri 1") so the label fits.
-2. **Other places.** One row each, 44 points high.
-   - Left: sun or moon, name, then the day label and the hour difference.
+2. **Other places.** One row each, 48 points high, with 8 points between them. Favourites come first, in their own box, with bigger text.
+   - Left: sun or moon, name and the part of the day. Below: the day label and the hour difference.
    - Right: the time at 22 points. Nothing sits under it.
 3. **Slider.** Shows "Now", or for example "+14h 30m from now" with a Back to now button.
 4. **Buttons.** Add place on the left, More (···) on the right.
@@ -27,10 +33,18 @@ The panel is 320 points wide and about 490 high with 7 places.
 
 ## Rules
 
-- **Day label:** a solid label with an arrow, "‹ Yesterday" or "Tomorrow ›". Today has no label. A day further away shows its date.
+- **Day label:** a soft grey label with an arrow, "‹ Yesterday" or "Tomorrow ›". Today has no label. A day further away shows its date.
 - Yesterday and Tomorrow are counted from the real today at your local place, also when the slider moves.
 - **Day or night:** a sun or moon icon, from the real sunrise and sunset. Colour is never the only sign.
-- **Sunrise and sunset:** the next one replaces the hour difference when the mouse is over a place. In your own box, it replaces the date.
+- **Part of the day:** Work, Early, Late, Night (10 pm to 7 am) or Weekend. Work has a green dot and full-strength text. Early, Late and Weekend are a little softer. Night fades.
+- **Details:** a click on a place opens three small, light lines. One place is open at a time.
+  - Work: the hours, the days, and the time left or the time until work starts.
+  - Sun: sunrise, sunset and the hours of light on that day.
+  - Clocks: the next clock change, and the hour difference after it.
+- **Work hours:** a click on the hours opens the editor. Drag the start or the end of the bar in 15-minute steps, or use the ← → keys. The day buttons turn a work day on or off. One work day always stays. "Back to usual hours" removes the changes.
+  - The usual hours are a guess: 9 to 5, and other hours for a few countries in `WorkDay.swift`. We found no reliable list.
+  - The weekend of each country comes from macOS. India is set to Saturday and Sunday, because macOS lists only Sunday.
+- **Sunrise and sunset in your own box:** the next one replaces the date when the mouse is over it.
 - **Slider:** 24 hours back and 24 hours ahead. It stops every 5 minutes of your local time. The ← → keys move it 5 minutes. A slow drag moves about half as far, because 1 point is about 10 minutes at normal speed. The time you set stays fixed until you go back to now.
 - **Exact minute:** click the time of any place and type. The first digit replaces the old time. All places change while you type. The pencil next to "Now" does the same for your own time. Return sets it, Esc cancels, and ↑ ↓ move 1 minute. A click outside the box also closes it: it keeps a valid time, or goes back to the old one.
   - It accepts 3pm, 3:07 pm, 307pm and 15:07.
@@ -38,6 +52,7 @@ The panel is 320 points wide and about 490 high with 7 places.
   - If the time is not valid, the box gets a coloured edge and a tip: "Try 3:07 pm or 15:07".
 - **Time format:** 12-hour with small am and pm. A switch in More changes it to 24-hour.
 - **Theme:** light and dark. It follows macOS at first. A switch in More sets it to Same as macOS, Light or Dark.
+- **Motion:** the window never changes size while it is open. Only the glass grows, so it stays smooth. A click next to the glass closes the panel.
 - **Look:** the whole panel is frosted glass. The desktop shows through as soft colour, not as clear shapes. Your time sits on a lighter glass box. The slider knob and the Add place button are glass too.
 - **Easy to read first:** the text must stay clear on any desktop, also light glass on a dark desktop and dark glass on a light one. If "Reduce transparency" is on in macOS, the panel uses a solid background.
 
@@ -59,7 +74,7 @@ It happens inside the same panel. No new window.
 ## Other functions
 
 - Right-click a place: rename, favourite, remove.
-- A favourite place has a star, and its time shows next to the menu bar icon.
+- A favourite place stays on top, and its time shows next to the menu bar icon.
 - **Menu bar icon:** a small timeline. Three short bars that start at different times, with a line for now. One colour, so macOS can make it black or white to fit the menu bar.
 - More holds: sort (time difference, name, label), 12 or 24 hour, theme, keyboard shortcut, open at login, Quit.
 - Your local place follows the time zone of the Mac.
@@ -75,7 +90,7 @@ It happens inside the same panel. No new window.
 
 ## Not now
 
-Work hours that overlap, copy in a Slack format, weekend and holiday marks, and a longer slider range.
+Work hours that overlap, a search for the best meeting time, copy in a Slack format, public holidays, work hours for your own place, and a longer slider range.
 
 Not planned: a button that copies all times, a pin to keep the panel open, extra colour themes, text size, calendar and meetings, reminders, iCloud sync, export and import, and a desktop widget.
 

@@ -19,10 +19,13 @@ Needs macOS 26 (Tahoe) or later.
 ## What it does
 
 - Shows your own time and your other places in one small glass panel, with clear Yesterday and Tomorrow labels.
+- Shows if it is work time, early, late, night or the weekend in each place. Places at work stand out, and places at night fade.
+- Click a place to see its work hours, sunrise and sunset, and the next clock change.
+- Set the work hours of each place in 15-minute steps, and its work days. The weekend follows the country at first.
 - Move the slider to see every place up to 24 hours back or ahead, in 5-minute steps.
 - Click any time to type an exact one, like `3:07 pm` or `15:07`. All other places follow.
 - Search a city or country to add a place. The city list is inside the app, so it works with no internet.
-- Right-click a place to rename it, remove it, or show its time in the menu bar.
+- Right-click a place to rename it, remove it, or make it a favourite. Favourites stay on top and show in the menu bar.
 - Light and dark themes, 12 or 24 hour time, a keyboard shortcut, and open at login.
 
 ## Build from source

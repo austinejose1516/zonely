@@ -3,7 +3,6 @@ import SwiftUI
 /// Owns the menu bar item, the panel and the clock.
 /// `MenuBarExtra` cannot open from a keyboard shortcut or show pure glass, so this uses AppKit directly.
 final class StatusItemController: NSObject {
-    private static let gapUnderMenuBar: CGFloat = 6
     private static let reopenDelay: TimeInterval = 0.25
 
     private let model: AppModel
@@ -32,8 +31,10 @@ final class StatusItemController: NSObject {
     }
 
     private func setUpPanel() {
-        let root = PanelView(model: model) { [weak self] size in self?.resize(to: size) }
-        panel.contentView = NSHostingView(rootView: root)
+        let host = NSHostingView(rootView: PanelWindowView(model: model) { [panel] size in panel.glassSize = size })
+        host.sizingOptions = [] // the window decides its own size
+        panel.contentView = host
+        panel.onClickOutside = { [weak self] in self?.close() }
         panel.onKey = { [weak self] key in self?.handle(key) ?? false }
         // In search, a click on a result must not take the typing away.
         panel.endsTypingOnClick = { [model] in model.mode != .find }
@@ -87,8 +88,8 @@ final class StatusItemController: NSObject {
 
     private func open() {
         model.tick()
+        placePanel()
         panel.contentView?.layoutSubtreeIfNeeded()
-        resize(to: panel.contentView?.fittingSize ?? panel.frame.size)
         panel.makeKeyAndOrderFront(nil)
         statusItem.button?.highlight(true)
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -106,20 +107,25 @@ final class StatusItemController: NSObject {
         model.panelDidClose()
     }
 
-    /// Keeps the top edge under the menu bar item, and the sides on the screen.
-    private func resize(to size: CGSize) {
+    /// Puts the glass under the menu bar item, with its sides on the screen.
+    /// The window reaches to the bottom of the screen and never changes size while it is open.
+    private func placePanel() {
         guard let button = statusItem.button, let window = button.window, let screen = window.screen ?? .main else { return }
         let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
         let limits = screen.visibleFrame.insetBy(dx: 8, dy: 0)
-        let x = min(max(anchor.midX - size.width / 2, limits.minX), limits.maxX - size.width)
-        let y = anchor.minY - Self.gapUnderMenuBar - size.height
-        panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+        let glassX = min(max(anchor.midX - Layout.width / 2, limits.minX), limits.maxX - Layout.width)
+        let space = Layout.shadowSpace
+        panel.setFrame(NSRect(
+            x: glassX - space.left, y: limits.minY,
+            width: space.left + Layout.width + space.right, height: anchor.minY - limits.minY
+        ), display: true)
     }
 
     private func handle(_ key: GlassPanel.Key) -> Bool {
         switch key {
         case .left where model.mode == .list: model.step(forward: false)
         case .right where model.mode == .list: model.step(forward: true)
+        case .escape where model.isEditingHours: withAnimation(.panel) { model.isEditingHours = false }
         case .escape where model.mode == .list: close()
         case .escape: model.mode = .list
         case .find: model.mode = .find
@@ -137,12 +143,15 @@ final class GlassPanel: NSPanel {
     var onKey: (Key) -> Bool = { _ in false }
     /// When true, a click outside the active text box ends the typing.
     var endsTypingOnClick: () -> Bool = { true }
+    var onClickOutside: () -> Void = {}
+    /// The size of the glass. The rest of the window is clear.
+    var glassSize = CGSize.zero
 
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        hasShadow = false // the glass draws its own. The one of the window does not follow the glass while it moves.
         level = .popUpMenu
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         animationBehavior = .utilityWindow
@@ -151,7 +160,17 @@ final class GlassPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
+    private var glassFrame: NSRect {
+        NSRect(
+            x: (frame.width - glassSize.width) / 2, y: frame.height - Layout.shadowSpace.top - glassSize.height,
+            width: glassSize.width, height: glassSize.height
+        )
+    }
+
     override func sendEvent(_ event: NSEvent) {
+        if [.leftMouseDown, .rightMouseDown].contains(event.type), !glassFrame.contains(event.locationInWindow) {
+            return onClickOutside()
+        }
         if event.type == .leftMouseDown, endsTypingOnClick(), isOutsideTextBox(event.locationInWindow) {
             makeFirstResponder(nil)
         }

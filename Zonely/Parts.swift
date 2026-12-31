@@ -3,7 +3,12 @@ import SwiftUI
 extension ShapeStyle where Self == Color {
     /// Small text on glass. Stronger than `.secondary`, so it stays clear on any desktop.
     static var quiet: Color { .primary.opacity(0.72) }
+    /// The smallest details, one step under `quiet`.
+    static var faint: Color { .primary.opacity(0.58) }
     static var softFill: Color { .primary.opacity(0.08) }
+    /// Lighter than an open place, so the two never look the same.
+    static var hoverFill: Color { .primary.opacity(0.05) }
+    static var openFill: Color { .primary.opacity(0.1) }
 }
 
 /// "9:41" with a small "am".
@@ -30,16 +35,15 @@ struct ClockText: View {
 /// "‹ Yesterday" or "Tomorrow ›". Nothing for today.
 struct DayTag: View {
     let time: PlaceTime
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if let text {
             Text(text)
                 .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(colorScheme == .dark ? .black : .white)
+                .foregroundStyle(Color.primary)
                 .padding(.horizontal, 5)
                 .frame(height: 15)
-                .background(Color.primary, in: .rect(cornerRadius: 4)) // plain `.primary` would copy the grey of the text around it
+                .background(Color.primary.opacity(0.16), in: .rect(cornerRadius: 4)) // plain `.primary` would copy the grey of the text around it
                 .fixedSize()
         }
     }
@@ -51,6 +55,22 @@ struct DayTag: View {
         case 1: "Tomorrow ›"
         default: TimeText.date(day: time.wall.day)
         }
+    }
+}
+
+/// "Work" with a green dot. The other hours are only a quiet word.
+struct DayPartLabel: View {
+    let part: DayPart
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if part == .work { Circle().fill(.green).frame(width: 7, height: 7) }
+            Text(part.rawValue)
+                .font(.system(size: 11.5, weight: part == .work ? .semibold : .regular))
+                .foregroundStyle(part == .work ? Color.primary : .quiet)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 }
 

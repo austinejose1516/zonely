@@ -23,7 +23,7 @@ struct PlanBar: View {
                         .buttonStyle(.glass)
                         .controlSize(.small)
                 } else {
-                    hint("Drag to plan a call")
+                    hint("Drag to see another time")
                 }
             }
             .frame(height: 26)
