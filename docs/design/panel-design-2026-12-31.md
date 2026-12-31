@@ -1,6 +1,6 @@
 # Zonely: main panel design
 
-Status: approved by Austine on 2026-12-31. Built in Swift, version 0.1.0.
+Status: approved by Austine on 2026-12-31. Built in Swift.
 
 Mockups: `docs/design/options/panel-3-2026-12-31.html` (panel) and `docs/design/options/add-place-2026-12-31.html` (add a place)
 
@@ -32,9 +32,9 @@ The panel is 320 points wide and about 490 high with 7 places.
 - **Day or night:** a sun or moon icon, from the real sunrise and sunset. Colour is never the only sign.
 - **Sunrise and sunset:** the next one replaces the hour difference when the mouse is over a place. In your own box, it replaces the date.
 - **Slider:** 24 hours back and 24 hours ahead. It stops every 5 minutes of your local time. The ← → keys move it 5 minutes. A slow drag moves about half as far, because 1 point is about 10 minutes at normal speed. The time you set stays fixed until you go back to now.
-- **Exact minute:** click your own time, or the pencil next to "Now", and type. All places change while you type. Return sets it, Esc cancels, and ↑ ↓ move 1 minute. A click outside the box also closes it: it keeps a valid time, or goes back to the old one.
+- **Exact minute:** click the time of any place and type. The first digit replaces the old time. All places change while you type. The pencil next to "Now" does the same for your own time. Return sets it, Esc cancels, and ↑ ↓ move 1 minute. A click outside the box also closes it: it keeps a valid time, or goes back to the old one.
   - It accepts 3pm, 3:07 pm, 307pm and 15:07.
-  - It always means the next time your clock shows it. At 9:39 am, "8 am" means tomorrow. Without am or pm, "3" means the next 3 o'clock.
+  - It always means the next time the clock of that place shows it. At 9:39 am, "8 am" means tomorrow. Without am or pm, "3" means the next 3 o'clock.
   - If the time is not valid, the box gets a coloured edge and a tip: "Try 3:07 pm or 15:07".
 - **Time format:** 12-hour with small am and pm. A switch in More changes it to 24-hour.
 - **Theme:** light and dark. It follows macOS at first. A switch in More sets it to Same as macOS, Light or Dark.
@@ -58,7 +58,6 @@ It happens inside the same panel. No new window.
 
 ## Other functions
 
-- Click the time of another place to copy that one time.
 - Right-click a place: rename, favourite, remove.
 - A favourite place has a star, and its time shows next to the menu bar icon.
 - **Menu bar icon:** a small timeline. Three short bars that start at different times, with a line for now. One colour, so macOS can make it black or white to fit the menu bar.
@@ -76,7 +75,7 @@ It happens inside the same panel. No new window.
 
 ## Not now
 
-Work hours that overlap, typing a time for another place, like "3pm Ireland", copy in a Slack format, weekend and holiday marks, and a longer slider range.
+Work hours that overlap, copy in a Slack format, weekend and holiday marks, and a longer slider range.
 
 Not planned: a button that copies all times, a pin to keep the panel open, extra colour themes, text size, calendar and meetings, reminders, iCloud sync, export and import, and a desktop widget.
 

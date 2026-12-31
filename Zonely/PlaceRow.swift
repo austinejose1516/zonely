@@ -5,7 +5,6 @@ struct PlaceRow: View {
     let time: PlaceTime
     @State private var isHovered = false
     @State private var isRenaming = false
-    @State private var isCopied = false
     @State private var isFlashing = false
 
     var body: some View {
@@ -21,7 +20,7 @@ struct PlaceRow: View {
                 details
             }
             Spacer(minLength: 4)
-            copyButton
+            EditableTime(model: model, place: time.place, size: 22, clickMargin: 8)
         }
         .padding(.horizontal, Layout.inset)
         .frame(height: Layout.rowHeight)
@@ -52,28 +51,6 @@ struct PlaceRow: View {
         .foregroundStyle(.quiet)
         .frame(height: 15)
         .lineLimit(1)
-    }
-
-    private var copyButton: some View {
-        Button(action: copyTime) {
-            if isCopied {
-                Label("Copied", systemImage: "checkmark").font(.system(size: 12, weight: .medium))
-            } else {
-                ClockText(time: time.wall, is24Hour: model.is24Hour, size: 22)
-            }
-        }
-        .buttonStyle(.plain)
-        .help("Click to copy")
-    }
-
-    private func copyTime() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(model.clockText(time.wall), forType: .string)
-        isCopied = true
-        Task {
-            try? await Task.sleep(for: .seconds(1))
-            isCopied = false
-        }
     }
 
     /// One short flash, so a new place is easy to find but does not look selected.

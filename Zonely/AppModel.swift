@@ -15,7 +15,11 @@ struct PlaceTime: Identifiable {
 
 @Observable
 final class AppModel {
-    enum Mode { case list, find, editTime }
+    enum Mode: Equatable {
+        case list, find
+        /// Typing the time of the place with this ID.
+        case editTime(UUID)
+    }
 
     static let sliderStep: TimeInterval = 5 * 60
     static let sliderRange: TimeInterval = 24 * 3600
@@ -32,6 +36,7 @@ final class AppModel {
     private(set) var placesBeforeChange: [Place]?
     private var undoTimer: Task<Void, Never>?
     var mode = Mode.list
+    var isEditingTime: Bool { if case .editTime = mode { true } else { false } }
 
     init(store: UserDefaults = .standard, cities: CityIndex = .bundled()) {
         self.store = store

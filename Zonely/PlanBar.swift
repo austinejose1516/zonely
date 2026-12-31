@@ -9,15 +9,15 @@ struct PlanBar: View {
             HStack(spacing: 6) {
                 Text(title).font(.system(size: 13, weight: .semibold)).monospacedDigit()
                 if model.mode == .list {
-                    Button { model.mode = .editTime } label: { Image(systemName: "pencil").font(.system(size: 12)) }
+                    Button { model.mode = .editTime(model.home.id) } label: { Image(systemName: "pencil").font(.system(size: 12)) }
                         .buttonStyle(.plain)
                         .foregroundStyle(.quiet)
                         .help("Type an exact time")
                         .accessibilityLabel("Type an exact time")
                 }
                 Spacer()
-                if model.mode == .editTime {
-                    hint("Return to set, Esc to cancel")
+                if model.isEditingTime {
+                    hint("Return sets, Esc cancels")
                 } else if model.isPlanning {
                     Button("Back to now") { withAnimation(.snappy) { model.plan(for: nil) } }
                         .buttonStyle(.glass)

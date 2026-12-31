@@ -159,7 +159,7 @@ final class GlassPanel: NSPanel {
     }
 
     private func isOutsideTextBox(_ point: NSPoint) -> Bool {
-        let boxPadding: CGFloat = 8
+        let boxPadding: CGFloat = 14
         guard let editor = firstResponder as? NSTextView else { return false }
         return !editor.convert(editor.visibleRect, to: nil).insetBy(dx: -boxPadding, dy: -boxPadding).contains(point)
     }
