@@ -8,7 +8,9 @@ struct SavedState: Codable {
     var places = Place.defaults
     var is24Hour = false
     var theme = Theme.system
-    var sort = SortOrder.added
+    /// Nil in the settings of version 0.3.0 and before. It must stay optional, or those settings are lost.
+    var backdrop: Backdrop?
+    var sort = SortOrder.mine
     var shortcut = Shortcut.none
 }
 
@@ -27,7 +29,10 @@ enum Theme: String, Codable, CaseIterable {
 }
 
 enum SortOrder: String, Codable, CaseIterable {
-    case added = "Order added"
+    /// The saved word is from version 0.3.0 and before. Another word would reset all settings.
+    case mine = "Order added"
     case time = "Time difference"
     case name = "Name"
+
+    var label: String { self == .mine ? "My order" : rawValue }
 }

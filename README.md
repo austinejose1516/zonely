@@ -26,6 +26,9 @@ Needs macOS 26 (Tahoe) or later.
 - Click any time to type an exact one, like `3:07 pm` or `15:07`. All other places follow.
 - Search a city or country to add a place. The city list is inside the app, so it works with no internet.
 - Right-click a place to rename it, remove it, or make it a favourite. Favourites stay on top and show in the menu bar.
+- Choose "Edit order" in the ··· menu and drag the places into your own order.
+- See the flag of each country next to its name.
+- Pick a background: frosted glass, clear glass, solid, or a gradient (Ocean, Dusk, Forest, Rose).
 - Light and dark themes, 12 or 24 hour time, a keyboard shortcut, and open at login.
 
 ## Build from source

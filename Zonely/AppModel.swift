@@ -18,6 +18,8 @@ struct PlaceTime: Identifiable {
 final class AppModel {
     enum Mode: Equatable {
         case list, find
+        /// Dragging the places into another order.
+        case order
         /// Typing the time of the place with this ID.
         case editTime(UUID)
     }
@@ -39,6 +41,8 @@ final class AppModel {
     /// True while the open place also shows the editor for its work hours.
     var isEditingHours = false
     private(set) var placesBeforeChange: [Place]?
+    /// Set only when the last change also changed the sort order.
+    private var sortBeforeChange: SortOrder?
     private var undoTimer: Task<Void, Never>?
     var mode = Mode.list
     var isEditingTime: Bool { if case .editTime = mode { true } else { false } }
@@ -105,9 +109,17 @@ final class AppModel {
 
     /// Favourite places for the menu bar. Always the real time, never the planned one.
     var menuBarText: String {
-        rows.filter(\.isFavourite)
-            .map { "\($0.name) \(clockText(WallTime(now, in: $0.zone)))" }
+        let favourites = rows.filter(\.isFavourite)
+        return favourites
+            .map { "\(menuBarName(of: $0, among: favourites)) \(clockText(WallTime(now, in: $0.zone)))" }
             .joined(separator: "   ")
+    }
+
+    /// Only the flag, to save space. Two favourites in one country also need their names.
+    private func menuBarName(of place: Place, among favourites: [Place]) -> String {
+        guard let flag = Flag.emoji(of: place.country) else { return place.name }
+        let isOnlyOne = favourites.filter { $0.country == place.country }.count == 1
+        return isOnlyOne ? flag : "\(flag) \(place.name)"
     }
 
     // MARK: Places
@@ -123,7 +135,7 @@ final class AppModel {
     private var sortedPlaces: [Place] {
         let others = saved.places.filter { !($0.name == home.name && $0.zoneID == home.zoneID) }
         switch saved.sort {
-        case .added: return others
+        case .mine: return others
         case .name: return others.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         case .time: return others.sorted { $0.zone.secondsFromGMT(for: shown) < $1.zone.secondsFromGMT(for: shown) }
         }
@@ -148,6 +160,7 @@ final class AppModel {
     func undoLastChange() {
         guard let placesBeforeChange else { return }
         saved.places = placesBeforeChange
+        if let sortBeforeChange { saved.sort = sortBeforeChange }
         forgetLastChange()
     }
 
@@ -204,7 +217,33 @@ final class AppModel {
     private func forgetLastChange() {
         undoTimer?.cancel()
         placesBeforeChange = nil
+        sortBeforeChange = nil
         newPlaceID = nil
+    }
+
+    func startOrdering() {
+        openPlaceID = nil
+        isEditingHours = false
+        mode = .order
+    }
+
+    /// Moves a place inside its group: favourites, or the others. The order on the screen becomes "My order".
+    func move(_ place: Place, to index: Int) {
+        var group = rows.filter { $0.isFavourite == place.isFavourite }
+        guard let start = group.firstIndex(where: { $0.id == place.id }), index != start, group.indices.contains(index) else { return }
+        group.insert(group.remove(at: start), at: index)
+        let shownOrder = Self.refill(sortedPlaces, with: group)
+        let oldSort = saved.sort
+        changePlaces { $0 = Self.refill($0, with: shownOrder) }
+        sortBeforeChange = oldSort
+        saved.sort = .mine
+    }
+
+    /// Puts `ordered` into the spots that the same places have in `all`. Other places keep their spot.
+    private static func refill(_ all: [Place], with ordered: [Place]) -> [Place] {
+        let ids = Set(ordered.map(\.id))
+        var next = ordered.makeIterator()
+        return all.map { ids.contains($0.id) ? next.next() ?? $0 : $0 }
     }
 
     /// When the Mac moves to another time zone, that zone becomes home and the old home stays in the list.
@@ -230,6 +269,11 @@ final class AppModel {
     var theme: Theme {
         get { saved.theme }
         set { saved.theme = newValue }
+    }
+
+    var backdrop: Backdrop {
+        get { saved.backdrop ?? .frosted }
+        set { saved.backdrop = newValue }
     }
 
     var sort: SortOrder {

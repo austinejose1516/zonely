@@ -54,6 +54,7 @@ struct PanelView: View {
         .padding(.top, Layout.edge)
         .frame(width: Layout.width)
         .fixedSize()
+        .background { BackdropView(backdrop: model.backdrop) }
         .glassEffect(.regular, in: .rect(cornerRadius: Layout.corner))
         .onGeometryChange(for: CGSize.self, of: \.size, action: onResize)
     }
@@ -68,10 +69,10 @@ struct PanelView: View {
             ScrollView {
                 VStack(spacing: Layout.rowGap) {
                     if !favourites.isEmpty {
-                        list(favourites)
+                        group(favourites, scroll)
                             .background { RoundedRectangle(cornerRadius: 12).fill(.softFill).padding(.horizontal, Layout.edge) }
                     }
-                    if !others.isEmpty { list(others) }
+                    if !others.isEmpty { group(others, scroll) }
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -84,28 +85,34 @@ struct PanelView: View {
         }
     }
 
-    private func list(_ places: [Place]) -> some View {
-        VStack(spacing: Layout.rowGap) {
-            ForEach(places) { place in
-                PlaceRow(model: model, time: model.time(for: place)).id(place.id)
-            }
-        }
+    private func group(_ places: [Place], _ scroll: ScrollViewProxy) -> some View {
+        PlaceGroup(model: model, places: places) { place in withAnimation(.panel) { scroll.scrollTo(place.id) } }
     }
 }
 
 private struct Footer: View {
     @Bindable var model: AppModel
 
+    private var isOrdering: Bool { model.mode == .order }
+
     var body: some View {
         HStack(spacing: 8) {
-            Button { model.mode = .find } label: { Label("Add place", systemImage: "plus") }
-                .buttonStyle(.glass)
+            if isOrdering {
+                Text("Drag to change the order").font(.system(size: 11.5)).foregroundStyle(.quiet)
+            } else {
+                Button { model.mode = .find } label: { Label("Add place", systemImage: "plus") }
+                    .buttonStyle(.glass)
+            }
             Spacer()
             if model.placesBeforeChange != nil {
                 Button("Undo") { withAnimation(.panel) { model.undoLastChange() } }
                     .buttonStyle(.glass)
             }
-            MoreMenu(model: model)
+            if isOrdering {
+                Button("Done") { model.mode = .list }.buttonStyle(.glass)
+            } else {
+                MoreMenu(model: model)
+            }
         }
         .padding(.leading, Layout.edge + Layout.inset)
         .padding(.trailing, Layout.inset)
@@ -120,8 +127,15 @@ private struct MoreMenu: View {
 
     var body: some View {
         Menu {
-            Picker("Sort by", selection: $model.sort) { options(SortOrder.allCases) }.pickerStyle(.menu)
+            Button("Edit order") { model.startOrdering() }
+            Picker("Sort by", selection: $model.sort) { ForEach(SortOrder.allCases, id: \.self) { Text($0.label) } }.pickerStyle(.menu)
             Picker("Theme", selection: $model.theme) { options(Theme.allCases) }.pickerStyle(.menu)
+            Picker("Background", selection: $model.backdrop) {
+                options(Backdrop.plain)
+                Divider()
+                options(Backdrop.gradients)
+            }
+            .pickerStyle(.menu)
             Picker("Open with", selection: $model.shortcut) { options(Shortcut.allCases) }.pickerStyle(.menu)
             Toggle("24-hour time", isOn: $model.is24Hour)
             Toggle("Open at login", isOn: $opensAtLogin)

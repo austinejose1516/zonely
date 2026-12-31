@@ -9,6 +9,7 @@ Mockups, all in `docs/design/options/`:
 - `panel-4-2026-12-31.html`: what is important. Picked: Strong and faded, Three lines, Soft label
 - `panel-5-2026-12-31.html`: spacing and details. Picked: More air, Small labels, 360 wide
 - `panel-6-2026-12-31.html`: work hours. Picked: Drag the ends, Day buttons
+- `panel-7-2026-12-31.html`: order and flags. Picked: Edit order in the ··· menu, handle in place of the sun or moon, small flag before the name
 
 ## Goal
 
@@ -18,9 +19,9 @@ A simple world clock in the menu bar. It does two jobs: a quick look at a time, 
 
 The panel is 360 points wide and about 550 high with 7 places.
 
-1. **Your time.** Its own box with a soft background. Sun or moon, name (17 points), house icon and date (13 points) on the left. Time on the right at 34 points. The sun or moon and the name line up with the rows below. When the day is Yesterday or Tomorrow, the date is short ("Fri 1") so the label fits.
+1. **Your time.** Its own box with a soft background. Sun or moon, flag, name (17 points), house icon and date (13 points) on the left. Time on the right at 34 points. The sun or moon and the name line up with the rows below. When the day is Yesterday or Tomorrow, the date is short ("Fri 1") so the label fits.
 2. **Other places.** One row each, 48 points high, with 8 points between them. Favourites come first, in their own box, with bigger text.
-   - Left: sun or moon, name and the part of the day. Below: the day label and the hour difference.
+   - Left: sun or moon, flag, name and the part of the day. Below: the day label and the hour difference.
    - Right: the time at 22 points. Nothing sits under it.
 3. **Slider.** Shows "Now", or for example "+14h 30m from now" with a Back to now button.
 4. **Buttons.** Add place on the left, More (···) on the right.
@@ -51,7 +52,15 @@ The panel is 360 points wide and about 550 high with 7 places.
   - It always means the next time the clock of that place shows it. At 9:39 am, "8 am" means tomorrow. Without am or pm, "3" means the next 3 o'clock.
   - If the time is not valid, the box gets a coloured edge and a tip: "Try 3:07 pm or 15:07".
 - **Time format:** 12-hour with small am and pm. A switch in More changes it to 24-hour.
+- **Order:** More has "Edit order". Each place then shows three lines in place of the sun or moon. Drag them, or use the ↑ ↓ keys. A place moves only inside its own group, so favourites stay on top. Done, Esc or closing the panel ends it. Undo works for 8 seconds.
+  - A drag while sorted by name or time keeps the order on the screen and changes the sort to "My order".
+  - "My order" is saved as "Order added", its old name. Another saved word would reset the settings of older versions.
+- **Flags:** the emoji flag of the country, before the name. It fades at night with its place. In the menu bar the flag replaces the name. Two favourites in one country show the flag and the name.
 - **Theme:** light and dark. It follows macOS at first. A switch in More sets it to Same as macOS, Light or Dark.
+- **Background:** a choice in More. Each one has a light and a dark look.
+  - Frosted glass is the default. It hides most of the desktop, because clear glass made the text hard to read.
+  - Clear glass is the look of version 0.3.0. Solid shows nothing of the desktop.
+  - Ocean, Dusk, Forest and Rose are gradients. A test checks that small text has a contrast of at least 4.5 on them.
 - **Motion:** the window never changes size while it is open. Only the glass grows, so it stays smooth. A click next to the glass closes the panel.
 - **Look:** the whole panel is frosted glass. The desktop shows through as soft colour, not as clear shapes. Your time sits on a lighter glass box. The slider knob and the Add place button are glass too.
 - **Easy to read first:** the text must stay clear on any desktop, also light glass on a dark desktop and dark glass on a light one. If "Reduce transparency" is on in macOS, the panel uses a solid background.
@@ -76,7 +85,7 @@ It happens inside the same panel. No new window.
 - Right-click a place: rename, favourite, remove.
 - A favourite place stays on top, and its time shows next to the menu bar icon.
 - **Menu bar icon:** a small timeline. Three short bars that start at different times, with a line for now. One colour, so macOS can make it black or white to fit the menu bar.
-- More holds: sort (time difference, name, label), 12 or 24 hour, theme, keyboard shortcut, open at login, Quit.
+- More holds: edit order, sort (my order, time difference, name), 12 or 24 hour, theme, background, keyboard shortcut, open at login, Quit.
 - Your local place follows the time zone of the Mac.
 
 ## Approaches
@@ -92,7 +101,7 @@ It happens inside the same panel. No new window.
 
 Work hours that overlap, a search for the best meeting time, copy in a Slack format, public holidays, work hours for your own place, and a longer slider range.
 
-Not planned: a button that copies all times, a pin to keep the panel open, extra colour themes, text size, calendar and meetings, reminders, iCloud sync, export and import, and a desktop widget.
+Not planned: a button that copies all times, a pin to keep the panel open, text size, calendar and meetings, reminders, iCloud sync, export and import, and a desktop widget.
 
 ## To check when we build
 

@@ -11,7 +11,8 @@ struct HomeCard: View {
         HStack(spacing: 10) {
             DayNightIcon(isDay: time.sun.isUp)
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
+                    FlagIcon(place: time.place, size: 16)
                     PlaceName(model: model, place: time.place, size: 17, isRenaming: $isRenaming)
                     if !isRenaming {
                         Image(systemName: "house").font(.system(size: 11, weight: .medium)).accessibilityLabel("Your place")
@@ -21,6 +22,7 @@ struct HomeCard: View {
             }
             Spacer(minLength: 4)
             EditableTime(model: model, place: time.place, size: 34, clickMargin: 14)
+                .allowsHitTesting(model.mode != .order)
         }
         .padding(.horizontal, Layout.inset)
         .frame(height: 72)

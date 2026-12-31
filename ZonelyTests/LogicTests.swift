@@ -149,6 +149,69 @@ struct LogicTests {
         #expect(model.rows[0].name == "Ireland")
     }
 
+    @Test func movedPlacesStayAndUndoBringsThemBack() {
+        let store = UserDefaults(suiteName: "test-\(UUID())")!
+        let model = makeModel(store)
+        model.move(model.rows[4], to: 1)
+        #expect(model.rows.map(\.name) == ["Ireland", "Sri Lanka", "Colombia", "France", "China", "San Jose"])
+        #expect(makeModel(store).rows.map(\.name) == model.rows.map(\.name))
+        model.undoLastChange()
+        #expect(model.rows.map(\.name) == ["Ireland", "Colombia", "France", "China", "Sri Lanka", "San Jose"])
+        model.move(model.rows[0], to: -1)
+        model.move(model.rows[5], to: 6)
+        #expect(model.placesBeforeChange == nil)
+    }
+
+    @Test func aMoveKeepsTheSortedOrderOnTheScreen() {
+        let model = makeModel()
+        model.sort = .name
+        #expect(model.rows.map(\.name) == ["China", "Colombia", "France", "Ireland", "San Jose", "Sri Lanka"])
+        model.move(model.rows[5], to: 0)
+        #expect(model.sort == .mine)
+        #expect(model.rows.map(\.name) == ["Sri Lanka", "China", "Colombia", "France", "Ireland", "San Jose"])
+        model.undoLastChange()
+        #expect(model.sort == .name)
+        model.sort = .mine
+        #expect(model.rows.map(\.name) == ["Ireland", "Colombia", "France", "China", "Sri Lanka", "San Jose"])
+    }
+
+    @Test func favouritesMoveOnlyAmongFavourites() {
+        let model = makeModel()
+        model.toggleFavourite(model.rows[2])
+        model.toggleFavourite(model.rows[4])
+        #expect(model.rows.map(\.name) == ["France", "Sri Lanka", "Ireland", "Colombia", "China", "San Jose"])
+        model.move(model.rows[0], to: 1)
+        model.move(model.rows[0], to: 2)
+        model.move(model.rows[2], to: 3)
+        #expect(model.rows.map(\.name) == ["Sri Lanka", "France", "Colombia", "China", "San Jose", "Ireland"])
+    }
+
+    /// After a trip, the old spot of the home place stays, also when the others move.
+    @Test func aHiddenPlaceKeepsItsSpot() {
+        let model = makeModel()
+        model.updateHome(zone: TimeZone(identifier: "Europe/Paris")!)
+        #expect(model.home.name == "France")
+        model.move(model.rows[0], to: 1)
+        #expect(model.rows.map(\.name) == ["Ireland", "India", "Colombia", "China", "Sri Lanka", "San Jose"])
+        model.updateHome(zone: india)
+        #expect(model.rows.map(\.name) == ["Ireland", "Colombia", "France", "China", "Sri Lanka", "San Jose"])
+    }
+
+    @Test func everyCountryHasAFlag() throws {
+        let url = try #require(Bundle.main.url(forResource: "cities", withExtension: "tsv"))
+        let regions = Set(try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map { String($0.split(separator: "\t")[1]) })
+        #expect(Set(regions.map { makePlace($0).country }.filter { Flag.emoji(of: $0) == nil }).isEmpty)
+        #expect(regions.count > 200)
+        #expect(["Ireland", "USA", "UAE", "Turkey"].map { Flag.emoji(of: $0) } == ["🇮🇪", "🇺🇸", "🇦🇪", "🇹🇷"])
+        #expect(Flag.emoji(of: "") == nil)
+    }
+
+    /// "Order added" has another label now. The saved word must stay the same.
+    @Test func oldSortOrderStillLoads() {
+        #expect(Zonely.SortOrder(rawValue: "Order added") == .mine)
+        #expect(Zonely.SortOrder.mine.label == "My order")
+    }
+
     @Test func changesAreSaved() {
         let store = UserDefaults(suiteName: "test-\(UUID())")!
         let first = makeModel(store)
@@ -159,7 +222,15 @@ struct LogicTests {
         let second = makeModel(store)
         #expect(second.rows[0].name == "Dublin office")
         #expect(second.rows[1].name == "Colombia")
-        #expect(second.menuBarText == "Dublin office 04:09")
+        #expect(second.menuBarText == "🇮🇪 04:09")
+    }
+
+    @Test func menuBarShowsNamesOnlyWhenFlagsRepeat() {
+        let model = makeModel()
+        model.toggleFavourite(model.rows[0])
+        model.add(model.cities.search("new york city")[0])
+        model.rows.filter { $0.country == "USA" }.forEach(model.toggleFavourite)
+        #expect(model.menuBarText == "🇮🇪 4:09 am   🇺🇸 San Jose 8:09 pm   🇺🇸 New York City 11:09 pm")
     }
 
     @Test func travelMovesHomeAndKeepsTheOldOne() {
@@ -296,5 +367,24 @@ struct LogicTests {
         let model = makeModel(store)
         #expect(model.rows.map(\.name) == ["Old"])
         #expect(model.is24Hour)
+        #expect(model.backdrop == .frosted)
+        model.backdrop = .dusk
+        #expect(makeModel(store).backdrop == .dusk)
+    }
+
+    /// Small text (`quiet`: 72% of the text colour, which is 85% black or white) needs a contrast of 4.5 on every gradient.
+    @Test(arguments: [false, true]) func gradientsAreEasyToRead(isDark: Bool) {
+        func light(_ parts: [Double]) -> Double {
+            let linear = parts.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        for color in Backdrop.gradients.flatMap({ $0.gradient(isDark: isDark) }) {
+            let back = [16, 8, 0].map { Double(color >> $0 & 0xFF) / 255 }
+            let strength = 0.72 * 0.85, ink = isDark ? 1.0 : 0.0
+            let text = back.map { $0 * (1 - strength) + ink * strength }
+            let both = [light(back), light(text)].sorted()
+            #expect((both[1] + 0.05) / (both[0] + 0.05) >= 4.5)
+        }
+        #expect(Backdrop.gradients.allSatisfy { $0.gradient(isDark: isDark).count == 2 })
     }
 }

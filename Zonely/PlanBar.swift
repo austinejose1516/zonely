@@ -82,7 +82,7 @@ private struct TimeSlider: View {
     private var drag: some Gesture {
         DragGesture(minimumDistance: 1)
             .onChanged { value in
-                if dragged == nil { model.mode = .list }
+                if dragged == nil, model.isEditingTime { model.mode = .list }
                 let isSlow = abs(value.velocity.width) < Self.slowSpeed
                 let moved = (value.translation.width - lastX) * secondsPerPoint * (isSlow ? Self.slowFactor : 1)
                 lastX = value.translation.width

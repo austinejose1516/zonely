@@ -198,12 +198,48 @@ struct PanelTests {
         #expect(model.openPlaceID == model.rows[0].id)
     }
 
+    @Test func dragAHandleChangesTheOrder() async throws {
+        defer { panel.close() }
+        let names = model.rows.map(\.name)
+        let step = Layout.rowHeight + Layout.rowGap
+        try await dragDown(from: 112, by: step * 2)
+        #expect(model.rows.map(\.name) == names) // no handle before "Edit order"
+        model.startOrdering()
+        try await settle()
+        try await click(x: 60, fromTop: 112)
+        try await click(x: 315, fromTop: 112)
+        try await click(x: 310, fromTop: 44)
+        #expect(model.mode == .order)
+        #expect(model.openPlaceID == nil)
+        try await dragDown(from: 112, by: step * 2 + 6)
+        #expect(model.rows.map(\.name) == [names[1], names[2], names[0]] + names[3...])
+        try await dragDown(from: 112 + step * 2, by: -step * 9) // past the top
+        #expect(model.rows.map(\.name) == names)
+        #expect(model.mode == .order)
+        let downArrow = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: panel.windowNumber, context: nil, characters: "\u{F701}", charactersIgnoringModifiers: "\u{F701}", isARepeat: false, keyCode: 125
+        ))
+        panel.sendEvent(downArrow) // the dragged handle has the focus
+        try await settle()
+        #expect(model.rows.map(\.name) == [names[1], names[0]] + names[2...])
+    }
+
+    private func dragDown(from top: CGFloat, by distance: CGFloat) async throws {
+        try await drag([0, distance / 2, distance].map { CGPoint(x: 27, y: top + $0) })
+    }
+
     private func drag(from start: CGFloat, to end: CGFloat, fromTop: CGFloat) async throws {
+        try await drag([start, (start + end) / 2, end].map { CGPoint(x: $0, y: fromTop) })
+    }
+
+    /// Presses at the first point, moves through the others and lets go at the last one.
+    private func drag(_ points: [CGPoint]) async throws {
         if !panel.isKeyWindow { panel.makeKey() }
-        let steps: [(NSEvent.EventType, CGFloat)] = [(.leftMouseDown, start), (.leftMouseDragged, (start + end) / 2), (.leftMouseDragged, end), (.leftMouseUp, end)]
-        for (type, x) in steps {
+        let steps = [(NSEvent.EventType.leftMouseDown, points[0])] + points.dropFirst().map { (.leftMouseDragged, $0) } + [(.leftMouseUp, points[points.count - 1])]
+        for (type, point) in steps {
             let event = try #require(NSEvent.mouseEvent(
-                with: type, location: NSPoint(x: Layout.shadowSpace.left + x, y: panel.frame.height - Layout.shadowSpace.top - fromTop),
+                with: type, location: NSPoint(x: Layout.shadowSpace.left + point.x, y: panel.frame.height - Layout.shadowSpace.top - point.y),
                 modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
                 context: nil, eventNumber: 0, clickCount: 1, pressure: 1
             ))

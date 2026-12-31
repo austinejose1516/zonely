@@ -102,7 +102,10 @@ private struct ResultRow: View {
         HStack(spacing: 10) {
             DayNightIcon(isDay: time.sun.isUp)
             VStack(alignment: .leading, spacing: 3) {
-                Text(time.place.name).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                HStack(spacing: 6) {
+                    FlagIcon(place: time.place, size: 13.5)
+                    Text(time.place.name).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                }
                 details.font(.system(size: 11.5)).foregroundStyle(.quiet).frame(height: 15)
             }
             Spacer(minLength: 4)

@@ -1,0 +1,197 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Zonely: change the order, and country flags</title><style>
+/* ---------- Page (not the app) ---------- */
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecf0; color: #1b2233; font: 14px/1.5 -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.page { max-width: 1040px; margin: 0 auto; padding: 0 20px 80px; }
+.bar { position: sticky; top: 0; z-index: 50; background: #1b2233; color: #fff; padding: 10px 20px; }
+.bar > div { max-width: 1000px; margin: 0 auto; display: flex; gap: 14px; align-items: center; }
+#picks { flex: 1; margin: 0; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; color: #dfe4ee; }
+.bar button { flex: none; font-weight: 600; font-size: 13px; border: 0; border-radius: 8px; padding: 9px 14px; background: #f3b93f; color: #1b2233; }
+#theme { background: #3a4460; color: #fff; }
+h1 { font-size: 26px; line-height: 1.2; margin: 30px 0 8px; }
+h2 { font-size: 19px; margin: 48px 0 4px; }
+.sub { max-width: 68ch; margin: 0 0 14px; color: #444d61; }
+.opts { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.opt { background: #fff; border-radius: 14px; padding: 16px; cursor: pointer; outline: 1px solid #d3d8e0; min-width: 0; }
+.opt:hover { outline-color: #8a94a8; }
+.opt.on { outline: 3px solid #1b2233; }
+.ohead { display: flex; gap: 10px; align-items: center; }
+.ohead h3 { margin: 0; font-size: 15.5px; flex: 1; }
+.rec { font-size: 12.5px; background: #fdf1d3; color: #4d3500; border-radius: 8px; padding: 3px 9px; }
+.pick { font-weight: 600; font-size: 13px; border: 1px solid #b9c0cd; background: #fff; border-radius: 8px; padding: 4px 12px; }
+.on .pick { background: #1b2233; color: #fff; border-color: #1b2233; }
+.opt p { margin: 8px 0 12px; color: #444d61; }
+:focus-visible { outline: 3px solid #2f6fde; outline-offset: 2px; }
+
+/* ---------- App ---------- */
+.light { --ink: #1b2233; --ink2: #475066; --line: rgba(27,34,51,.13); --panel: rgba(247,248,251,.86); --solid: #f4f5f9; --lift: #fff; --edge: rgba(27,34,51,.16); --day: #b47a00; --night: #5f6b91; --fill: rgba(27,34,51,.07); --wall: linear-gradient(140deg,#a9c4d6,#d9d3c7 55%,#c3a79a); }
+.dark { --ink: #f3f5fa; --ink2: #b7bfd0; --line: rgba(255,255,255,.13); --panel: rgba(27,31,43,.86); --solid: #252b3b; --lift: #36405a; --edge: rgba(0,0,0,.5); --day: #e5ae48; --night: #93a0cc; --fill: rgba(255,255,255,.09); --wall: linear-gradient(140deg,#1b3040,#33304a 55%,#4c3036); }
+.stage { background: var(--wall); border-radius: 12px; padding: 16px 8px 22px; color: var(--ink); display: flex; justify-content: center; user-select: none; -webkit-user-select: none; cursor: default; }
+.panel { position: relative; width: 360px; max-width: 100%; background: var(--panel); border-radius: 20px; padding: 8px 0 0; box-shadow: 0 12px 30px rgba(0,0,0,.24), 0 0 0 .5px var(--edge); }
+.panel.short { padding-bottom: 8px; }
+.home { margin: 0 8px 8px; height: 72px; padding: 0 12px; border-radius: 12px; background: var(--fill); display: flex; align-items: center; gap: 10px; }
+.group { display: flex; flex-direction: column; gap: 8px; margin: 0 8px 8px; border-radius: 12px; }
+.group.fav { background: var(--fill); }
+.row { height: 48px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 10px; position: relative; }
+.fav .row { height: 52px; }
+.normal .row:hover { background: var(--fill); }
+.moving .row { transition: transform .18s ease; }
+.moving .row.lift { transition: none; background: var(--lift); box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 3; }
+.lead { width: 16px; flex: none; display: grid; place-items: center; font-size: 13px; }
+.wide .lead { width: 28px; }
+.mid { flex: 1; min-width: 0; }
+.name { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; line-height: 19px; white-space: nowrap; }
+.fav .name { font-size: 15px; } .home .name { font-size: 17px; line-height: 23px; }
+.part { font-weight: 500; font-size: 11px; color: var(--ink2); }
+.more { font-size: 11.5px; line-height: 16px; color: var(--ink2); white-space: nowrap; }
+.time { font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; } .fav .time { font-size: 24px; } .home .time { font-size: 32px; }
+.time small { font-size: .55em; margin-left: 2px; }
+.night .name, .night .time, .night .lead > :not(.grip) { opacity: .62; }
+.sun { color: var(--day); } .moon { color: var(--night); }
+.flag { font-size: 15px; line-height: 1; font-weight: 400; }
+.big { font-size: 25px; line-height: 1; }
+.round { width: 17px; height: 17px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 .5px var(--edge); }
+.round span { font-size: 25px; line-height: 17px; font-weight: 400; }
+.code { font: 600 10px/15px -apple-system, system-ui, sans-serif; letter-spacing: .03em; padding: 0 4px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ink2); color: var(--ink2); }
+.grip { width: 28px; height: 40px; margin: 0 -6px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: grab; touch-action: none; color: var(--ink2); border-radius: 8px; }
+.grip:hover { color: var(--ink); background: var(--fill); }
+.dragging, .dragging * { cursor: grabbing !important; }
+.plan { height: 44px; margin: 0 20px; display: flex; align-items: center; }
+.plan i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); position: relative; }
+.plan i::after { content: ''; position: absolute; left: 50%; top: -7px; width: 26px; height: 18px; margin-left: -13px; border-radius: 9px; background: var(--lift); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.foot { height: 52px; padding: 0 12px 0 20px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.foot .hint { flex: 1; font-size: 12.5px; color: var(--ink2); }
+.foot .gap { flex: 1; }
+.gb { border: 0; border-radius: 14px; height: 28px; padding: 0 12px; font-size: 13px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--edge); }
+.gb.main { background: var(--ink); color: var(--solid); font-weight: 600; }
+.dots { border: 0; background: none; width: 28px; height: 28px; border-radius: 8px; font-weight: 700; padding: 0; }
+.dots:hover { background: var(--fill); }
+.menu { position: absolute; z-index: 9; width: 214px; padding: 5px; border-radius: 11px; background: var(--solid); box-shadow: 0 10px 30px rgba(0,0,0,.35), 0 0 0 .5px var(--edge); font-size: 13px; }
+.menu > * { display: flex; justify-content: space-between; width: 100%; text-align: left; border: 0; background: none; padding: 3px 9px; border-radius: 6px; }
+.menu > div { color: var(--ink2); }
+.menu hr { height: 1px; padding: 0; background: var(--line); margin: 5px 9px; width: auto; }
+.menu button { font-weight: 600; } .menu button:hover { background: #2f6fde; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .moving .row { transition: none; } }
+</style></head><body>
+<div class="bar"><div><pre id="picks"></pre><button id="theme">Show dark</button><button id="copy">Copy picks</button></div></div>
+<div class="page">
+<h1>Change the order, and country flags</h1>
+<p class="sub">Click an option to pick it. The first panel shows all your picks together. The handles really work: drag them, or use the ↑ ↓ keys. When you finish, click Copy picks and paste it in the chat.</p>
+<div id="final"></div><div id="out"></div></div>
+<script>
+const PLACES = {
+  IN: ['India', 'Asia/Kolkata'], IE: ['Ireland', 'Europe/Dublin'], CO: ['Colombia', 'America/Bogota'], FR: ['France', 'Europe/Paris'],
+  CN: ['China', 'Asia/Shanghai'], LK: ['Sri Lanka', 'Asia/Colombo'], US: ['San Jose', 'America/Los_Angeles'] };
+const HOME = 'IN', FAV = new Set(['IE', 'CO']);
+const PARTS = [
+  { key: 'A', title: 'A. Where do you turn on editing?', sub: 'Try each one: turn it on, drag a handle, then click Done.', best: 'menu', options: [
+    ['menu', 'In the ... menu', 'Click ... and then "Edit order". The panel stays clean, because you do this only sometimes. It takes one more click.'],
+    ['button', 'A button at the bottom', '"Edit" is always there, next to the dots. Easy to find, but it takes space every day for something you use rarely.'],
+    ['right', 'Right-click a place', 'Right-click any place and choose "Edit order". It sits with Rename and Remove, but it is hard to find if you do not know it.'] ] },
+  { key: 'B', title: 'B. Where does the handle go?', sub: 'Both are on the left, as you said. Editing is already on here.', best: 'swap', options: [
+    ['swap', 'In place of the first icon', 'The handle takes the place of the icon on the left while you edit. Nothing else moves.'],
+    ['beside', 'Before the first icon', 'You still see every icon while you edit. But all the names move to the right when editing starts.'] ] },
+  { key: 'C', title: 'C. How do we show the country?', sub: 'Look at San Jose: here the icon tells you it is the one in the USA. Places at night are faded, and so are their flags.', best: 'name', options: [
+    ['name', 'Small flag before the name', 'You see the flag and the name together. The sun or moon stays on the left.'],
+    ['left', 'Big flag on the left', 'Fastest to find a country. The sun or moon moves after the name, so day and night are less clear.'],
+    ['round', 'Small round flag', 'Neater, because all have the same shape. But the sides of the flag are cut, so some flags are harder to know.'],
+    ['code', 'Two letters', 'Calm, with no new colour. But you must read it, and a code like LK is not easy to know.'],
+    ['none', 'No icon', 'As it is today.'] ] } ];
+const KEY = 'zonely-panel-7';
+let picks = { A: 'menu', B: 'swap', C: 'name' }, theme = 'light', order = ['IE', 'CO', 'FR', 'CN', 'LK', 'US'], before = null, drag = null, dragged = false;
+try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; for (const p of PARTS) if (p.options.some(o => o[0] === old[p.key])) picks[p.key] = old[p.key]; } catch {}
+const ui = {}; // per panel: is it in edit mode, and which menu is open
+const stateOf = id => ui[id] ??= { edit: id.startsWith('B.'), menu: null };
+
+/* ---------- One panel ---------- */
+const flagOf = code => String.fromCodePoint(...[...code].map(c => 0x1F1A5 + c.charCodeAt(0)));
+function wall(code) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: PLACES[code][1], year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, +x.value]));
+  return { h: p.hour, m: p.minute, total: Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 6e4 }; }
+function facts(code) {
+  const w = wall(code), home = wall(HOME), diff = w.total - home.total, day = Math.floor(w.total / 1440) - Math.floor(home.total / 1440), abs = Math.abs(diff);
+  const gap = `${Math.floor(abs / 60)}h${abs % 60 ? ` ${abs % 60}m` : ''}`;
+  return { time: `${w.h % 12 || 12}:${String(w.m).padStart(2, '0')}<small>${w.h < 12 ? 'am' : 'pm'}</small>`, sun: w.h >= 7 && w.h < 18,
+    part: w.h < 7 || w.h >= 22 ? 'Night' : w.h < 9 ? 'Early' : w.h >= 17 ? 'Late' : '',
+    more: (day ? (day > 0 ? 'Tomorrow · ' : 'Yesterday · ') : '') + (diff ? `${gap} ${diff > 0 ? 'ahead' : 'behind'}` : 'Same time') }; }
+const GRIP = '<svg width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M1 1.5h12M1 6h12M1 10.5h12"/></svg>';
+function card(code, cfg, edit) {
+  const f = facts(code), isHome = code === HOME, name = PLACES[code][0], flag = flagOf(code);
+  const sky = f.sun ? '<span class="sun">☀\uFE0E</span>' : '<span class="moon">☾</span>';
+  const icon = cfg.C === 'left' ? `<span class="big">${flag}</span>` : sky;
+  const mark = { name: `<span class="flag">${flag}</span>`, round: `<span class="round"><span>${flag}</span></span>`, code: `<span class="code">${code}</span>` }[cfg.C] ?? '';
+  const grip = edit && !isHome ? `<button class="grip" data-grip="${code}" aria-label="Move ${name}">${GRIP}</button>` : '';
+  const lead = grip && cfg.B === 'swap' ? `<span class="lead">${grip}</span>` : `${grip ? `<span class="lead" style="width:16px">${grip}</span>` : ''}<span class="lead">${icon}</span>`;
+  return `<div class="${isHome ? 'home' : 'row'} ${!isHome && f.part === 'Night' ? 'night' : ''}" ${isHome ? '' : `data-place="${code}"`}>${lead}<div class="mid"><div class="name">${mark}<span>${name}</span>${cfg.C === 'left' ? sky : ''}<span class="part">${isHome ? 'Home' : f.part}</span></div><div class="more">${isHome ? 'Your time' : f.more}</div></div><div class="time">${f.time}</div></div>`; }
+function footer(id, cfg, s) {
+  const undo = before ? '<button class="gb" data-act="undo">Undo</button>' : '';
+  if (s.edit) return `<div class="foot"><span class="hint">Drag to change the order</span>${undo}<button class="gb main" data-act="done">Done</button></div>`;
+  return `<div class="foot"><button class="gb">+ Add place</button><span class="gap"></span>${undo}${cfg.A === 'button' ? '<button class="gb" data-act="edit">Edit</button>' : ''}<button class="dots" data-act="dots" aria-label="More">···</button></div>`; }
+function menu(cfg, s) {
+  if (!s.menu) return '';
+  const edit = '<button data-act="edit">Edit order</button>';
+  if (s.menu.place) return `<div class="menu" style="left:${s.menu.x}px;top:${s.menu.y}px"><div>Rename</div><div>Favourite</div>${cfg.A === 'right' ? edit : ''}<hr><div>Remove</div></div>`;
+  return `<div class="menu" style="right:12px;bottom:46px">${cfg.A === 'menu' ? edit : ''}<div><span>Sort by</span><span>My order ›</span></div><div><span>Theme</span><span>›</span></div><div>24-hour time</div><hr><div>Quit</div></div>`; }
+function panel(id) {
+  const [part, key] = id.split('.'), cfg = { ...picks, ...(key && { [part]: key }) }, s = stateOf(id), hasFooter = part !== 'C';
+  const favs = order.filter(c => FAV.has(c)), others = order.filter(c => !FAV.has(c)).slice(0, part === 'A' || part === 'B' ? 3 : 9);
+  const group = (codes, name) => `<div class="group ${name}">${codes.map(c => card(c, cfg, s.edit)).join('')}</div>`;
+  return { cls: `${s.edit ? 'editing' : 'normal'} ${cfg.C === 'left' ? 'wide' : ''} ${hasFooter ? '' : 'short'}`,
+    html: card(HOME, cfg, false) + group(favs, 'fav') + group(others, '') + (id === 'final' ? '<div class="plan"><i></i></div>' : '') + (hasFooter ? footer(id, cfg, s) : '') + menu(cfg, s) }; }
+
+/* ---------- Page ---------- */
+const stage = id => `<div class="stage"><div class="panel" data-draw="${id}"></div></div>`;
+document.getElementById('final').innerHTML = `<h2>Your picks together</h2><p class="sub" id="how"></p>${stage('final')}`;
+document.getElementById('out').innerHTML = PARTS.map(p => `<h2>${p.title}</h2><p class="sub">${p.sub}</p><div class="opts">${p.options.map(([key, title, text]) => `<div class="opt" data-part="${p.key}" data-key="${key}"><div class="ohead"><h3>${title}</h3>${p.best === key ? '<span class="rec">Recommended</span>' : ''}<button class="pick">Pick</button></div><p>${text}</p>${stage(`${p.key}.${key}`)}</div>`).join('')}</div>`).join('');
+const summary = () => PARTS.map(p => `${p.title.slice(3)} ${p.options.find(o => o[0] === picks[p.key])[1]}`).join('\n');
+function draw() {
+  if (drag) return;
+  for (const el of document.querySelectorAll('[data-draw]')) { const p = panel(el.dataset.draw); el.className = `panel ${p.cls}`; el.innerHTML = p.html; el.parentElement.className = `stage ${theme}`; }
+  for (const o of document.querySelectorAll('.opt')) { const on = picks[o.dataset.part] === o.dataset.key; o.classList.toggle('on', on); const b = o.querySelector('.pick'); b.textContent = on ? 'Picked' : 'Pick'; b.setAttribute('aria-pressed', on); }
+  document.getElementById('picks').textContent = summary();
+  document.getElementById('how').textContent = { menu: 'Click ... and then "Edit order".', button: 'Click "Edit" at the bottom.', right: 'Right-click a place and choose "Edit order".' }[picks.A]; }
+
+/* ---------- Move a place inside its own group ---------- */
+function moveTo(code, index) {
+  const same = order.filter(c => FAV.has(c) === FAV.has(code)), rest = order.filter(c => FAV.has(c) !== FAV.has(code)), from = same.indexOf(code);
+  if (index === from || index < 0 || index >= same.length) return;
+  before = [...order]; same.splice(from, 1); same.splice(index, 0, code);
+  order = FAV.has(code) ? [...same, ...rest] : [...rest, ...same]; }
+addEventListener('pointerdown', e => { dragged = false; const g = e.target.closest('[data-grip]'); if (!g || e.button) return;
+  const row = g.closest('.row'), rows = [...row.parentElement.children], from = rows.indexOf(row);
+  drag = { code: g.dataset.grip, row, rows, from, to: from, y: e.pageY, pitch: row.offsetHeight + 8 };
+  row.parentElement.classList.add('moving'); row.classList.add('lift'); document.body.classList.add('dragging'); });
+addEventListener('pointermove', e => { if (!drag) return; const { rows, row, from, pitch } = drag;
+  const y = Math.max(-from * pitch, Math.min((rows.length - 1 - from) * pitch, e.pageY - drag.y)); if (y) dragged = true;
+  drag.to = from + Math.round(y / pitch); row.style.transform = `translateY(${y}px)`;
+  rows.forEach((r, i) => { if (r !== row) r.style.transform = i > from && i <= drag.to ? `translateY(${-pitch}px)` : i < from && i >= drag.to ? `translateY(${pitch}px)` : ''; }); });
+function drop(isKept) { if (!drag) return; const d = drag; drag = null; document.body.classList.remove('dragging'); if (isKept) moveTo(d.code, d.to); draw(); }
+addEventListener('pointerup', () => { if (drag) { dragged = true; drop(true); setTimeout(() => dragged = false); } });
+addEventListener('pointercancel', () => drop(false)); addEventListener('blur', () => drop(false));
+addEventListener('keydown', e => { const g = e.target.closest?.('[data-grip]'); if (!g || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault();
+  const code = g.dataset.grip, id = g.closest('[data-draw]').dataset.draw, rows = [...g.closest('.group').children], next = rows.indexOf(g.closest('.row')) + (e.key === 'ArrowUp' ? -1 : 1);
+  if (next < rows.length) moveTo(code, next); draw(); document.querySelector(`[data-draw="${id}"] [data-grip="${code}"]`)?.focus({ preventScroll: true }); });
+
+/* ---------- Clicks ---------- */
+const closeMenus = () => { for (const s of Object.values(ui)) s.menu = null; };
+addEventListener('contextmenu', e => { const row = e.target.closest('[data-place]'); if (!row) return; e.preventDefault(); const el = row.closest('[data-draw]'), s = stateOf(el.dataset.draw); if (s.edit) return;
+  const box = el.getBoundingClientRect(); closeMenus(); s.menu = { place: row.dataset.place, x: Math.min(e.clientX - box.left, box.width - 220), y: e.clientY - box.top }; draw(); });
+addEventListener('click', async e => { if (dragged) return;
+  if (e.target.id === 'theme') { theme = theme === 'light' ? 'dark' : 'light'; e.target.textContent = theme === 'light' ? 'Show dark' : 'Show light'; return draw(); }
+  if (e.target.id === 'copy') { const text = 'Zonely panel picks\n' + summary();
+    try { await navigator.clipboard.writeText(text); } catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+    e.target.textContent = 'Copied'; return setTimeout(() => e.target.textContent = 'Copy picks', 1500); }
+  const el = e.target.closest('[data-draw]'), act = e.target.closest('[data-act]')?.dataset.act;
+  if (el && act) { const s = stateOf(el.dataset.draw), wasOpen = s.menu; closeMenus();
+    if (act === 'dots') s.menu = wasOpen ? null : {};
+    if (act === 'edit') { before = null; s.edit = true; }
+    if (act === 'done') { before = null; s.edit = false; }
+    if (act === 'undo') { order = before; before = null; }
+    return draw(); }
+  closeMenus();
+  const o = !el && e.target.closest('.opt'); // a click inside a panel tries it, a click around it picks it
+  if (o) { picks[o.dataset.part] = o.dataset.key; try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch {} }
+  draw(); });
+draw(); setInterval(draw, 10000);
+</script></body></html>

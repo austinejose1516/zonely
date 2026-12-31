@@ -3,11 +3,14 @@ import SwiftUI
 struct PlaceRow: View {
     let model: AppModel
     let time: PlaceTime
+    let isLifted: Bool
+    let handle: OrderHandle
     @State private var isHovered = false
     @State private var isRenaming = false
     @State private var isFlashing = false
 
     private var isFavourite: Bool { time.place.isFavourite }
+    private var isOrdering: Bool { model.mode == .order }
     private var isOpen: Bool { model.openPlaceID == time.id }
 
     private var fill: Color {
@@ -36,8 +39,15 @@ struct PlaceRow: View {
         .frame(height: Layout.rowHeight(of: time.place) + PlaceDetails.height(of: time.place, in: model), alignment: .top)
         .clipShape(.rect(cornerRadius: 10)) // the details appear as the row grows, not over the next place
         .background(fill, in: .rect(cornerRadius: 10))
+        .background {
+            // blurred, so the text of the places under it is not readable through it
+            if isLifted { RoundedRectangle(cornerRadius: 10).fill(.thickMaterial).shadow(color: .black.opacity(0.3), radius: 8, y: 3) }
+        }
         .contentShape(.rect)
-        .onTapGesture { withAnimation(.panel) { model.toggleDetails(of: time.place) } }
+        .onTapGesture {
+            guard !isOrdering else { return }
+            withAnimation(.panel) { model.toggleDetails(of: time.place) }
+        }
         .padding(.horizontal, Layout.edge)
         .onHover { isHovered = $0 }
         .onAppear(perform: flashIfNew)
@@ -54,9 +64,14 @@ struct PlaceRow: View {
 
     private var summary: some View {
         HStack(spacing: 10) {
-            DayNightIcon(isDay: time.sun.isUp).foregroundStyle(ink)
+            if isOrdering {
+                handle
+            } else {
+                DayNightIcon(isDay: time.sun.isUp).foregroundStyle(ink)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
+                    FlagIcon(place: time.place, size: isFavourite ? 15 : 13.5).opacity(strength)
                     PlaceName(model: model, place: time.place, size: isFavourite ? 15 : 13.5, isRenaming: $isRenaming)
                         .foregroundStyle(isRenaming ? .primary : ink)
                     if !isRenaming { DayPartLabel(part: time.dayPart) }
@@ -66,6 +81,7 @@ struct PlaceRow: View {
             Spacer(minLength: 4)
             EditableTime(model: model, place: time.place, size: isFavourite ? 24 : 22, clickMargin: 8)
                 .opacity(strength)
+                .allowsHitTesting(!isOrdering)
         }
         .padding(.horizontal, Layout.inset)
         .frame(height: Layout.rowHeight(of: time.place))
@@ -75,7 +91,7 @@ struct PlaceRow: View {
         HStack(spacing: 6) {
             DayTag(time: time)
             Text(TimeText.difference(seconds: time.secondsFromHome))
-            if isHovered || isOpen {
+            if (isHovered && !isOrdering) || isOpen {
                 Image(systemName: isOpen ? "chevron.up" : "chevron.down").font(.system(size: 9, weight: .semibold)).accessibilityHidden(true)
             }
         }
