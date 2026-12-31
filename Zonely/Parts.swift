@@ -58,17 +58,20 @@ struct DayTag: View {
     }
 }
 
-/// "Work" with a green dot. The other hours are only a quiet word.
+/// The part of the day in a small capsule, so it does not read as part of the name. "Work" also has a green dot.
 struct DayPartLabel: View {
     let part: DayPart
 
     var body: some View {
         HStack(spacing: 4) {
-            if part == .work { Circle().fill(.green).frame(width: 7, height: 7) }
+            if part == .work { Circle().fill(.green).frame(width: 6, height: 6) }
             Text(part.rawValue)
-                .font(.system(size: 11.5, weight: part == .work ? .semibold : .regular))
+                .font(.system(size: 10.5, weight: part == .work ? .semibold : .medium))
                 .foregroundStyle(part == .work ? Color.primary : .quiet)
         }
+        .padding(.horizontal, 7)
+        .frame(height: 16)
+        .background(Color.primary.opacity(0.1), in: .capsule)
         .fixedSize()
         .accessibilityElement(children: .combine)
     }
