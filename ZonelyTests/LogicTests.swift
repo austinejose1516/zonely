@@ -264,6 +264,17 @@ struct LogicTests {
         #expect(DayPart(at: wall, in: makePlace("Ireland")) == expected)
     }
 
+    /// Slow taps every 5 minutes, medium every 15, fast every 30. It taps on arrival, in both directions.
+    @Test(arguments: [
+        (10, "10:00", "10:05", true), (10, "10:05", "10:00", true), (10, "10:01", "10:04", false),
+        (50, "10:00", "10:10", false), (50, "10:10", "10:15", true), (50, "10:20", "10:15", true), (50, "10:15", "10:10", false),
+        (200, "10:10", "10:20", false), (200, "10:20", "10:40", true), (200, "10:40", "10:20", true), (200, "10:30", "10:30", false),
+    ] as [(CGFloat, String, String, Bool)])
+    func tapsDependOnTheSpeed(speed: CGFloat, from: String, to: String, expected: Bool) throws {
+        let step = TapStep(speed: speed)
+        #expect(step.isReached(from: try date("2026-12-31T\(from):00Z"), to: try date("2026-12-31T\(to):00Z")) == expected)
+    }
+
     /// From 5 am, the night ends when the sun is up. It ends at 7 am in any case.
     @Test(arguments: [
         ("2026-12-31T06:59:00Z", DayPart.night), // still dark in winter
