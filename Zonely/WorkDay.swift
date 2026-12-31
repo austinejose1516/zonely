@@ -70,14 +70,17 @@ enum DayPart: String {
     case night = "Night"
 
     private static let awake = 7..<22
+    /// In these hours the day has started only if the sun is up. Before them it is night, also in a bright summer.
+    private static let sunrise = 5..<7
 
-    init(at time: WallTime, in place: Place) {
+    init(at time: WallTime, in place: Place, isSunUp: Bool = false) {
         let hours = place.workHours
         let isDayOff = place.daysOff.contains(time.weekday)
         let minute = time.hour * 60 + time.minute
+        let isAwake = Self.awake.contains(time.hour) || (isSunUp && Self.sunrise.contains(time.hour))
         if !isDayOff, minute >= hours.start, minute < hours.end {
             self = .work
-        } else if !Self.awake.contains(time.hour) {
+        } else if !isAwake {
             self = .night
         } else if isDayOff {
             self = .weekend

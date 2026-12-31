@@ -11,7 +11,7 @@ struct PlaceTime: Identifiable {
     let sun: Sun.State
 
     var id: UUID { place.id }
-    var dayPart: DayPart { DayPart(at: wall, in: place) }
+    var dayPart: DayPart { DayPart(at: wall, in: place, isSunUp: sun.isUp) }
 }
 
 @Observable

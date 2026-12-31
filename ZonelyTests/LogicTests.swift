@@ -264,6 +264,28 @@ struct LogicTests {
         #expect(DayPart(at: wall, in: makePlace("Ireland")) == expected)
     }
 
+    /// From 5 am, the night ends when the sun is up. It ends at 7 am in any case.
+    @Test(arguments: [
+        ("2026-12-31T06:59:00Z", DayPart.night), // still dark in winter
+        ("2026-06-22T04:59:00Z", .night), ("2026-06-22T05:00:00Z", .early), // the sun is up since 3:43
+        ("2026-06-21T05:30:00Z", .weekend), ("2026-06-22T22:00:00Z", .night),
+    ])
+    func nightEndsWithTheSun(moment: String, expected: DayPart) throws {
+        let model = makeModel()
+        model.tick(try date(moment))
+        #expect(model.time(for: makePlace("Ireland")).dayPart == expected)
+    }
+
+    @Test func morningInColombiaIsEarly() throws {
+        let model = makeModel()
+        let colombia = try #require(model.rows.first { $0.name == "Colombia" })
+        model.tick(try date("2026-12-31T11:59:00Z")) // 6:59 am there
+        #expect(model.time(for: colombia).sun.isUp)
+        #expect(model.time(for: colombia).dayPart == .early)
+        model.tick(try date("2026-12-31T10:30:00Z"))
+        #expect(model.time(for: colombia).dayPart == .night)
+    }
+
     @Test func eachCountryHasItsOwnWeekend() throws {
         let friday = WallTime(try date("2027-01-01T12:00:00Z"), in: .gmt)
         let sunday = WallTime(try date("2027-01-03T12:00:00Z"), in: .gmt)
