@@ -69,9 +69,9 @@ enum DayPart: String {
     case late = "Late"
     case night = "Night"
 
-    private static let awake = 7..<22
-    /// In these hours the day has started only if the sun is up. Before them it is night, also in a bright summer.
-    private static let sunrise = 5..<7
+    private static let awake = 6..<22
+    /// In this hour the day has started only if the sun is up. Before it, it is night, also in a bright summer.
+    private static let sunrise = 5..<6
 
     init(at time: WallTime, in place: Place, isSunUp: Bool = false) {
         let hours = place.workHours

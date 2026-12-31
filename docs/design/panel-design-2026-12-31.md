@@ -38,7 +38,7 @@ The panel is 360 points wide and about 550 high with 7 places.
 - **Day label:** a soft grey label with an arrow, "‹ Yesterday" or "Tomorrow ›". Today has no label. A day further away shows its date.
 - Yesterday and Tomorrow are counted from the real today at your local place, also when the slider moves.
 - **Day or night:** a sun or moon icon, from the real sunrise and sunset. Colour is never the only sign.
-- **Part of the day:** Work, Early, Late, Night (10 pm to 7 am) or Weekend. From 5 am, the night ends as soon as the sun is up. Before 5 am it is always night, also in a bright summer. Work has a green dot and full-strength text. Early, Late and Weekend are a little softer. Night fades.
+- **Part of the day:** Work, Early, Late, Night (10 pm to 6 am) or Weekend. From 5 am, the night ends as soon as the sun is up. Before 5 am it is always night, also in a bright summer. Work has a green dot and full-strength text. Early, Late and Weekend are a little softer. Night fades.
 - **Details:** a click on a place opens three small, light lines. One place is open at a time.
   - Work: the hours, the days, and the time left or the time until work starts.
   - Sun: sunrise, sunset and the hours of light on that day.

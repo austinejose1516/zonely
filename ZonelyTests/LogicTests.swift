@@ -256,7 +256,7 @@ struct LogicTests {
 
     @Test(arguments: [
         ("2026-12-31T09:00:00Z", DayPart.work), ("2026-12-31T16:59:00Z", .work), ("2026-12-31T17:00:00Z", .late),
-        ("2026-12-31T07:00:00Z", .early), ("2026-12-31T06:59:00Z", .night), ("2026-12-31T22:00:00Z", .night),
+        ("2026-12-31T06:00:00Z", .early), ("2026-12-31T05:59:00Z", .night), ("2026-12-31T22:00:00Z", .night),
         ("2027-01-01T12:00:00Z", .work), ("2027-01-02T12:00:00Z", .weekend), ("2027-01-03T23:00:00Z", .night),
     ])
     func partOfTheDay(moment: String, expected: DayPart) throws {
@@ -275,9 +275,9 @@ struct LogicTests {
         #expect(step.isReached(from: try date("2026-12-31T\(from):00Z"), to: try date("2026-12-31T\(to):00Z")) == expected)
     }
 
-    /// From 5 am, the night ends when the sun is up. It ends at 7 am in any case.
+    /// From 5 am, the night ends when the sun is up. It ends at 6 am in any case.
     @Test(arguments: [
-        ("2026-12-31T06:59:00Z", DayPart.night), // still dark in winter
+        ("2026-12-31T05:59:00Z", DayPart.night), ("2026-12-31T06:00:00Z", .early), // still dark in winter
         ("2026-06-22T04:59:00Z", .night), ("2026-06-22T05:00:00Z", .early), // the sun is up since 3:43
         ("2026-06-21T05:30:00Z", .weekend), ("2026-06-22T22:00:00Z", .night),
     ])
