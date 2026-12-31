@@ -1,3 +1,5 @@
+<img src="packaging/AppIcon-source.png" width="112" alt="Zonely icon">
+
 # Zonely
 
 A simple world clock in the macOS menu bar.
@@ -18,7 +20,7 @@ Needs macOS 26 (Tahoe) or later.
 
 - Shows your own time and your other places in one small glass panel, with clear Yesterday and Tomorrow labels.
 - Move the slider to see every place up to 24 hours back or ahead, in 5-minute steps.
-- Click your own time to type an exact one, like `3:07 pm` or `15:07`.
+- Click any time to type an exact one, like `3:07 pm` or `15:07`. All other places follow.
 - Search a city or country to add a place. The city list is inside the app, so it works with no internet.
 - Right-click a place to rename it, remove it, or show its time in the menu bar.
 - Light and dark themes, 12 or 24 hour time, a keyboard shortcut, and open at login.
