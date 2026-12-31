@@ -6,6 +6,8 @@ A simple world clock in the macOS menu bar.
 brew install --cask austinejose1516/tap/zonely
 ```
 
+No admin rights on your Mac? Add `--appdir=~/Applications`.
+
 Or [download the latest DMG](https://github.com/austinejose1516/zonely/releases/latest).
 
 Needs macOS 26 (Tahoe) or later.
@@ -29,6 +31,6 @@ Needs Xcode 26 and `brew install xcodegen`.
 - `make test` runs the tests
 - `make dmg` builds the installer file
 
-To release: change the version in `project.yml`, push a tag like `v0.1.0`, then put the new version and sha256 in `packaging/homebrew/zonely.rb` and in the Homebrew tap.
+To release: change the version in `project.yml`, commit, and run `make dmg` on a Mac with the Apple Development certificate. Upload the DMG and its `.sha256` to a new GitHub release. Then put the new version and sha256 in `packaging/homebrew/zonely.rb` and in the Homebrew tap.
 
 City data: [GeoNames](https://www.geonames.org) (CC BY 4.0).
