@@ -1,0 +1,230 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Time Sorter: final panel</title><style>
+/* ---------- Page (not the app) ---------- */
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecf0; color: #1b2233; font: 14px/1.5 -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.page { max-width: 1040px; margin: 0 auto; padding: 0 20px 80px; }
+.bar { position: sticky; top: 0; z-index: 50; background: #1b2233; color: #fff; padding: 10px 20px; }
+.bar > div { max-width: 1000px; margin: 0 auto; display: flex; gap: 14px; align-items: center; }
+.bar strong { flex: none; font-size: 13px; }
+#picks { flex: 1; margin: 0; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; max-height: 96px; overflow: auto; color: #dfe4ee; }
+.bar button { flex: none; font: 600 13px -apple-system, system-ui, sans-serif; border: 0; border-radius: 8px; padding: 9px 14px; background: #f3b93f; color: #1b2233; cursor: pointer; }
+h1 { font-size: 26px; line-height: 1.2; margin: 30px 0 8px; letter-spacing: -.01em; }
+h2 { font-size: 19px; margin: 52px 0 4px; }
+.lead, .sub { max-width: 68ch; margin: 0 0 14px; color: #444d61; }
+.opts { display: grid; gap: 18px; }
+.opts.small { grid-template-columns: repeat(auto-fit, minmax(316px, 1fr)); align-items: start; }
+.opt { background: #fff; border-radius: 14px; padding: 16px; cursor: pointer; outline: 1px solid #d3d8e0; min-width: 0; }
+.opt:hover { outline-color: #8a94a8; }
+.opt.on { outline: 3px solid #1b2233; }
+.ohead { display: flex; gap: 10px; align-items: center; }
+.ohead h3 { margin: 0; font-size: 15.5px; flex: 1; }
+.pick { font: 600 12px -apple-system, system-ui, sans-serif; border: 1px solid #8a94a8; background: #fff; color: #1b2233; border-radius: 7px; padding: 5px 11px; cursor: pointer; }
+.on .pick { background: #1b2233; color: #fff; border-color: #1b2233; }
+.opt p { margin: 5px 0 12px; color: #444d61; max-width: 74ch; }
+.rec { font-size: 13px; background: #fdf1d3; color: #4d3500; border-radius: 8px; padding: 7px 10px; margin: 0 0 12px; }
+.opt textarea { display: block; width: 100%; margin-top: 12px; font: 13px/1.4 -apple-system, system-ui, sans-serif; border: 1px solid #c3c9d4; border-radius: 8px; padding: 7px 9px; min-height: 36px; resize: vertical; color: inherit; background: #fff; }
+.opt textarea::placeholder { color: #667085; }
+.facts { font-size: 12.5px; color: #444d61; margin-top: 10px; }
+:focus-visible { outline: 3px solid #2f6fde !important; outline-offset: 2px; }
+[data-q="B"].small, [data-q="C"].small { grid-template-columns: repeat(auto-fit, minmax(min(100%,400px), 1fr)); }
+.mbar svg.ic, .menubar svg.ic { width: 16px; height: 16px; }
+.pair { display: flex; gap: 14px; flex-wrap: wrap; }
+
+/* ---------- App colours ---------- */
+.light { --ink: #1b2233; --ink2: #475066; --line: rgba(27,34,51,.13); --panel: rgba(247,248,251,.84); --solid: #f4f5f9; --lens: rgba(255,255,255,.74); --rim: rgba(255,255,255,.95); --edge: rgba(27,34,51,.16); --day: #f3b93f; --night: #8590b3; --accent: #a5341a; --fill: rgba(27,34,51,.07); --wall: linear-gradient(140deg,#a9c4d6,#d9d3c7 55%,#c3a79a); --mb: rgba(255,255,255,.55); }
+.dark { --ink: #f3f5fa; --ink2: #b7bfd0; --line: rgba(255,255,255,.13); --panel: rgba(27,31,43,.84); --solid: #1e2330; --lens: rgba(58,67,92,.76); --rim: rgba(255,255,255,.30); --edge: rgba(0,0,0,.5); --day: #d99a2b; --night: #66739f; --accent: #ffa283; --fill: rgba(255,255,255,.09); --wall: linear-gradient(140deg,#1b3040,#33304a 55%,#4c3036); --mb: rgba(0,0,0,.35); }
+.stage { background: var(--wall); border-radius: 12px; padding: 0 16px 22px; color: var(--ink); user-select: none; -webkit-user-select: none; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; }
+.mbar { align-self: stretch; margin: 0 -16px 8px; height: 26px; border-radius: 12px 12px 0 0; background: var(--mb); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.mbar i { display: flex; padding: 3px 8px; border-radius: 6px; background: var(--fill); }
+.panel { background: var(--panel); -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5); border-radius: 18px; box-shadow: inset 0 0 0 1px var(--rim), 0 0 0 .5px var(--edge), 0 14px 34px rgba(0,0,0,.24); overflow: hidden; font-size: 13px; line-height: 1.25; cursor: default; }
+.dark .panel { box-shadow: inset 0 0 0 .5px var(--rim), 0 0 0 .5px var(--edge), 0 14px 34px rgba(0,0,0,.4); }
+.chunk { background: var(--solid); color: var(--ink); border-radius: 12px; overflow: hidden; font-size: 13px; line-height: 1.25; user-select: none; -webkit-user-select: none; margin-top: 8px; }
+.chunk.pad { padding: 10px 12px; }
+.glass { background: var(--lens); -webkit-backdrop-filter: blur(7px) saturate(1.6); backdrop-filter: blur(7px) saturate(1.6); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 .75px var(--rim), 0 0 0 .5px var(--edge), 0 3px 10px rgba(0,0,0,.18); }
+[data-drag] { cursor: grab; touch-action: none; } .dragging, .dragging * { cursor: grabbing !important; }
+.tm { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .tm small { font-size: .72em; font-weight: 500; margin-left: 2px; }
+.s2 { color: var(--ink2); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nm { font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.tag { display: inline-block; background: var(--ink); color: var(--solid); font-size: 10.5px; line-height: 15px; font-weight: 600; padding: 0 5px; border-radius: 4px; white-space: nowrap; }
+.sun { display: inline-flex; align-items: center; gap: 3px; }
+svg.ic { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.head { height: 42px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.head b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.back { font: 600 11.5px -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; border: 0; border-radius: 12px; padding: 5px 10px; color: var(--accent); background: var(--fill); cursor: pointer; white-space: nowrap; }
+.foot { height: 44px; padding: 0 10px; display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); }
+.foot .sp { flex: 1; }
+.fb { height: 28px; min-width: 32px; padding: 0 8px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 500; }
+.fb svg.ic { width: 15px; height: 15px; }
+.fb.lab { padding: 0 12px; }
+
+/* final panel: every edge sits 20 pt from the side, gaps are 4, 8, 12 or 20 pt */
+.p { width: 320px; padding-top: 8px; }
+.me { margin: 0 8px 8px; padding: 0 12px; height: 72px; border-radius: 12px; background: var(--fill); display: flex; align-items: center; gap: 10px; }
+.me .nm { font-size: 17px; line-height: 21px; } .me .s2 { font-size: 13px; } .me .ln2 { height: 17px; } .me .sp { flex: 1; } .me .tm { font-size: 34px; line-height: 40px; letter-spacing: -.01em; } .me .tm small { font-size: 15px; letter-spacing: 0; }
+.r { display: flex; align-items: center; gap: 10px; height: 44px; margin: 0 8px; padding: 0 12px; border-radius: 10px; } .r:hover { background: var(--fill); }
+.r .nm { font-size: 13.5px; } .r .sp { flex: 1; } .r .tm { font-size: 22px; line-height: 26px; } .r .tm small { font-size: 12px; }
+.col { display: flex; flex-direction: column; gap: 3px; } .ln2 { display: flex; align-items: center; gap: 6px; height: 15px; }
+.s2 { font-size: 11.5px; } .more { display: none; } .r:hover .more, .me:hover .more { display: inline-flex; } .r:hover .less, .me:hover .less { display: none; }
+.plan { margin-top: 8px; padding: 10px 20px 8px; border-top: 1px solid var(--line); }
+.plan > div:first-child { display: flex; justify-content: space-between; align-items: center; height: 26px; }
+.plan b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.p .foot { height: 52px; padding: 0 12px 0 20px; }
+/* track + ruler */
+.track { position: relative; height: 32px; width: 280px; }
+.track .ln { position: absolute; left: 0; right: 0; top: 14px; height: 4px; border-radius: 2px; background: var(--night); }
+.track .now { position: absolute; left: 139px; top: 8px; width: 2px; height: 16px; background: var(--ink); }
+.track .kn { position: absolute; top: 4px; width: 36px; height: 24px; margin-left: -18px; border-radius: 12px; }
+.mrow { display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+.mrow + .mrow { border-top: 1px solid var(--line); }
+.mrow .tm { font-size: 16px; } .mrow .sp { flex: 1; }
+.mrow.hov { background: var(--fill); }
+.bigt { display: flex; gap: 18px; align-items: baseline; } .bigt .tm { font-size: 22px; }
+.menubar { display: flex; align-items: center; justify-content: flex-end; gap: 14px; height: 30px; padding: 0 12px; background: var(--wall); color: var(--ink); border-radius: 8px; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.menubar span { display: inline-flex; gap: 6px; align-items: center; }
+.cap { font-size: 12px; color: #444d61; margin: 10px 0 -2px; }
+
+/* ---------- Glass ---------- */
+.panel.light { --ink: #141a29; --ink2: #39425a; --solid: #f6f7fb; --fill: rgba(255,255,255,.42); --line: rgba(20,26,41,.12); --night: #6f7ba3; background: linear-gradient(180deg, rgba(255,255,255,.76), rgba(246,248,253,.68)); -webkit-backdrop-filter: blur(36px) saturate(1.9); backdrop-filter: blur(36px) saturate(1.9); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.6), 0 0 0 .5px rgba(20,26,41,.28), 0 18px 44px rgba(10,14,28,.30); }
+.panel.dark { --ink: #f7f8fc; --ink2: #ccd3e2; --solid: #1c2130; --fill: rgba(255,255,255,.10); --line: rgba(255,255,255,.14); --night: #8b98c4; background: linear-gradient(180deg, rgba(30,35,52,.56), rgba(18,21,33,.62)); -webkit-backdrop-filter: blur(36px) saturate(1.8) brightness(.55); backdrop-filter: blur(36px) saturate(1.8) brightness(.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 0 0 .75px rgba(255,255,255,.17), 0 0 0 .5px rgba(0,0,0,.6), 0 18px 44px rgba(0,0,0,.45); }
+.panel { color: var(--ink); border-radius: 20px; }
+.panel .me { box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 .75px var(--hi2); } .light { --hi: rgba(255,255,255,.9); --hi2: rgba(255,255,255,.5); } .dark { --hi: rgba(255,255,255,.22); --hi2: rgba(255,255,255,.07); }
+.stage { position: relative; overflow: hidden; padding-bottom: 28px; } .stage > * { position: relative; }
+.stage.wl { --ink: #141a29; --fill: rgba(20,26,41,.1); --mb: rgba(255,255,255,.45); background: radial-gradient(circle at 18% 22%, #ffd9a0 0, transparent 38%), radial-gradient(circle at 86% 38%, #7fc4e8 0, transparent 42%), radial-gradient(circle at 30% 88%, #e58f86 0, transparent 44%), #c9d6e6; }
+.stage.wd { --ink: #f7f8fc; --fill: rgba(255,255,255,.16); --mb: rgba(0,0,0,.35); background: radial-gradient(circle at 20% 20%, #3b4fa8 0, transparent 42%), radial-gradient(circle at 88% 46%, #7d3f8f 0, transparent 42%), radial-gradient(circle at 26% 90%, #14696f 0, transparent 42%), #11162a; }
+.stage .win { position: absolute; left: -30px; top: 150px; width: 62%; height: 250px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 20px 20px 20px 50px; }
+.wl .win { background: #fff; } .wd .win { background: #0b0e18; }
+.win i { display: block; height: 7px; border-radius: 4px; margin-bottom: 12px; background: #8fa0bd; } .wd .win i { background: #4d5a7d; }
+/* type an exact time */
+.me.ed:hover .more { display: none; } .me.ed:hover .less { display: inline-flex; }
+.me button.tm { border: 0; background: none; color: inherit; font-family: inherit; font-weight: 600; padding: 0 6px; margin-right: -6px; border-radius: 8px; cursor: text; } .me button.tm:hover { box-shadow: inset 0 0 0 1px var(--ink2); }
+.me input { width: 126px; height: 40px; border: 0; outline: 0 !important; border-radius: 9px; padding: 0 8px; margin-right: -6px; text-align: right; background: var(--solid); color: var(--ink); font: 600 24px -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1.5px var(--ink); user-select: text; -webkit-user-select: text; } .me input.bad { box-shadow: 0 0 0 2px var(--accent); }
+.pen { border: 0; background: none; color: var(--ink2); padding: 5px; margin: 0 0 0 1px; border-radius: 6px; cursor: pointer; display: inline-flex; vertical-align: middle; } .pen:hover { background: var(--fill); color: var(--ink); }
+</style></head><body>
+<div class="page">
+<h1>Final panel</h1>
+<p class="lead">Light and dark themes in frosted glass. The desktop and windows behind show through as soft colour, but never as shapes that disturb the text.</p>
+<p class="lead">Drag the slider: it stops every 5 minutes, and a slow drag is finer. The ← → keys also move 5 minutes. For an exact minute, click your own time or the pencil and type it, for example 3:07 pm. There, ↑ ↓ move 1 minute.</p><p class="lead">Move the mouse over a place to see its next sunrise (arrow up) or sunset (arrow down).</p>
+<div id="out"></div>
+</div>
+<script>
+/* ---------- Time and sun ---------- */
+const MIN = 6e4, HR = 36e5, DAY = 864e5, RANGE = 24 * HR;
+const PLACES = [
+  ['India', 'IN', 'Asia/Kolkata', 9.93, 76.27], ['Ireland', 'IE', 'Europe/Dublin', 53.35, -6.26],
+  ['Colombia', 'CO', 'America/Bogota', 4.71, -74.07], ['France', 'FR', 'Europe/Paris', 48.86, 2.35],
+  ['China', 'CN', 'Asia/Shanghai', 39.90, 116.41], ['Sri Lanka', 'LK', 'Asia/Colombo', 6.93, 79.85],
+  ['San Jose', 'SJ', 'America/Los_Angeles', 37.34, -121.89],
+].map(([name, code, tz, lat, lng], i) => ({ name, code, tz, lat, lng, i, home: i === 0, fav: i === 1,
+  f: new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }) }));
+const HOME = PLACES[0];
+const floorMin = t => Math.floor(t / MIN) * MIN;
+function wall(p, t) { // clock on the wall in place p at moment t
+  const o = {}; for (const x of p.f.formatToParts(t)) o[x.type] = +x.value;
+  const day = Date.UTC(o.year, o.month - 1, o.day) / DAY;
+  return { h: o.hour, m: o.minute, day, off: day * DAY + (o.hour * 60 + o.minute) * MIN - floorMin(t) };
+}
+const midnight = (p, day, off) => day * DAY - wall(p, day * DAY - off).off;
+function sunEvents(p, t) { // sunrise and sunset around t (standard sun position formula)
+  const R = Math.PI / 180, out = [], lw = -p.lng * R, phi = p.lat * R;
+  for (let k = -2; k <= 2; k++) {
+    const d = (t + k * DAY) / DAY - .5 + 2440588 - 2451545, n = Math.round(d - .0009 - lw / (2 * Math.PI));
+    const ds = .0009 + lw / (2 * Math.PI) + n, M = R * (357.5291 + .98560028 * ds);
+    const L = M + R * (1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + .0003 * Math.sin(3 * M)) + R * 102.9372 + Math.PI;
+    const dec = Math.asin(Math.sin(L) * Math.sin(R * 23.4397)), eq = .0053 * Math.sin(M) - .0069 * Math.sin(2 * L);
+    const w = Math.acos((Math.sin(-.833 * R) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+    const ms = j => (j + 2451545 + .5 - 2440588) * DAY, noon = ds + eq, set = ds + w / (2 * Math.PI) + eq;
+    out.push([ms(2 * noon - set), ms(set)]);
+  }
+  return out;
+}
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const wday = d => WD[new Date(d * DAY).getUTCDay()], dnum = d => new Date(d * DAY).getUTCDate();
+const dstr = d => `${wday(d)} ${dnum(d)} ${MO[new Date(d * DAY).getUTCMonth()]}`;
+let h24 = false, at = null; // at = the planned moment, null = now
+const tstr = w => { const m = String(w.m).padStart(2, '0'); return h24 ? `${String(w.h).padStart(2, '0')}:${m}` : `${w.h % 12 || 12}:${m} ${w.h < 12 ? 'am' : 'pm'}`; };
+const T = w => `<span class="tm">${tstr(w).replace(/ (am|pm)/, '<small>$1</small>')}</span>`;
+const dur = ms => { const m = Math.round(Math.abs(ms) / MIN), h = Math.floor(m / 60), r = m % 60; return (h ? h + 'h' : '') + (h && r ? ' ' : '') + (r || !h ? r + 'm' : ''); };
+const signed = ms => (ms < 0 ? '−' : '+') + dur(ms);
+function model(t, today) {
+  const hw = wall(HOME, t);
+  return PLACES.map(p => {
+    const w = wall(p, t), sun = sunEvents(p, t), next = sun.flat().find(x => x > t);
+    return { ...p, t, w, sun, diff: w.day - today, isDay: sun.some(([a, b]) => t >= a && t < b), next, nextW: wall(p, next), rise: sun.some(([a]) => a === next), off: w.off - hw.off, clock: w.h + w.m / 60 };
+  });
+}
+let S; // state for this frame
+function frame() {
+  const now = Date.now(), t = at ?? now;
+  const today = wall(HOME, now).day; S = { now, t, today, shift: at === null ? 0 : at - floorMin(now), moved: at !== null, P: model(t, today) };
+}
+
+/* ---------- Small parts ---------- */
+const I = {
+  timeline: '<path d="M2.200 3.200h4.600M8.200 8h5.600M3.200 12.800h5.200" stroke-width="2.600"/><path d="M11 1v4.300M11 10.700V15" stroke-width="1.500"/>',
+  pen: '<path d="M3 13l.7-3L10.800 2.900a1.300 1.300 0 0 1 1.900 0l.4.4a1.300 1.300 0 0 1 0 1.900L6 12.300z"/>',
+  clock: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.500V8l2.300 1.500"/>',
+  rise: '<path d="M1.5 13h13M4 10.5a4 4 0 0 1 8 0M8 5V1.5M6 3.3 8 1.4l2 1.9"/>', set: '<path d="M1.5 13h13M4 10.5a4 4 0 0 1 8 0M8 1.5V5M6 3.2 8 5.1l2-1.9"/>',
+  sun: '<circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/>', moon: '<path d="M13 9.6A5.8 5.8 0 0 1 6.4 3 5.8 5.8 0 1 0 13 9.6z" fill="currentColor"/>',
+  home: '<path d="M2 8 8 2.5 14 8M4 7v6.5h8V7"/>', star: '<path d="m8 1.8 1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4l-3.9 2.2.9-4.3-3.2-3 4.3-.5z" fill="currentColor"/>', staro: '<path d="m8 1.8 1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4l-3.9 2.2.9-4.3-3.2-3 4.3-.5z"/>',
+  plus: '<path d="M8 2.5v11M2.5 8h11"/>', copy: '<rect x="5.5" y="5.5" width="8" height="9" rx="1.8"/><path d="M10.5 3.2V3A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v6.5A1.5 1.5 0 0 0 3.6 11"/>',
+  pin: '<path d="M5.5 1.8h5M6.2 1.8v4.7L4 9.3h8L9.8 6.5V1.8M8 9.3v5"/>', more: '<path d="M3 8h.01M8 8h.01M13 8h.01" stroke-width="2.4"/>',
+  lanes: '<path d="M2.5 3.5h4M7.5 8h6M3.500 12.500h6" stroke-width="3"/><path d="M10.500 1v4M10.500 11v4"/>', half: '<circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/>',
+  arc: '<path d="M1.5 12a6.5 6.5 0 0 1 13 0M1 14.500h14"/><circle cx="11.800" cy="6.800" r="2.600" fill="currentColor"/>', dawn: '<path d="M1.500 11h13M4 11a4 4 0 0 1 8 0M8 2v2M2.800 5l1.300 1.200M13.200 5l-1.300 1.200M4 14h8"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true">${I[n]}</svg>`;
+const tag = p => p.diff === 0 ? '' : `<span class="tag">${p.diff === -1 ? '‹ Yesterday' : p.diff === 1 ? 'Tomorrow ›' : dstr(p.w.day)}</span>`;
+const offs = p => p.home ? 'Your time' : p.off === 0 ? 'Same time' : signed(p.off);
+const nm = p => `<span class="nm">${p.name}${p.home ? ic('home') : ''}${p.fav ? ic('star') : ''}</span>`;
+const sunl = p => `<span class="s2 sun">${ic(p.rise ? 'rise' : 'set')}${tstr(p.nextW)}</span>`;
+const dn = p => ic(p.isDay ? 'sun' : 'moon');
+const back = () => S.moved ? `<button class="back" data-act="now">Back to now</button>` : '';
+const foot = () => `<div class="foot"><span class="fb lab glass">${ic('plus')}Add place</span><span class="sp"></span><span class="fb">${ic('more')}</span></div>`;
+const knob = () => `<div class="track" data-drag="${RANGE / 140}"><div class="ln"></div><div class="now"></div><div class="kn glass" style="left:${(140 + S.shift / RANGE * 140).toFixed(1)}px"></div></div>`;
+let edit = null; // { el, text, before } while you type
+const D = { panel: (_, el) => { const [me, ...rest] = S.P, ed = edit && edit.el === el, bad = ed && parse(edit.text) === null;
+  return `<div class="p"><div class="me${ed ? ' ed' : ''}">${dn(me)}<div class="col">${nm(me)}<span class="ln2"><span class="s2 less">${Math.abs(me.diff) === 1 ? `${wday(me.w.day)} ${dnum(me.w.day)}` : dstr(me.w.day)}</span><span class="less">${Math.abs(me.diff) === 1 ? tag(me) : ''}</span><span class="more">${sunl(me)}</span></span></div><span class="sp"></span>${ed ? `<input value="${edit.text.replace(/[&"<]/g, '')}" class="${bad ? 'bad' : ''}" aria-label="Your time" spellcheck="false" autocomplete="off">` : T(me.w).replace('<span class="tm">', '<button class="tm" data-act="edit" title="Click to type a time">').replace('</span>', '</button>')}</div>
+  ${rest.map(p => `<div class="r">${dn(p)}<div class="col">${nm(p)}<span class="ln2">${tag(p)}<span class="s2 less">${offs(p)}</span><span class="more">${sunl(p)}</span></span></div><span class="sp"></span>${T(p.w)}</div>`).join('')}
+  <div class="plan"><div><span><b>${S.moved ? signed(S.shift) + ' from now' : 'Now'}</b>${ed ? '' : `<button class="pen" data-act="edit" title="Type an exact time" aria-label="Type an exact time">${ic('pen')}</button>`}</span>${ed ? `<span class="s2">${bad ? 'Try 3:07 pm or 15:07' : 'Return to set, Esc to cancel'}</span>` : back() || '<span class="s2">Drag to plan a call</span>'}</div>${knob()}</div>${foot()}</div>`; } };
+const stage = (theme, wall) => `<div class="stage ${wall}"><div class="win">${[80, 60, 90, 45, 75, 88, 52, 70, 84, 38].map(w => `<i style="width:${w}%"></i>`).join('')}</div><div class="mbar"><i>${ic('timeline')}</i></div><div class="panel ${theme}" tabindex="0" role="slider" aria-label="Move the time" aria-valuemin="-1440" aria-valuemax="1440" data-draw="panel"></div></div>`;
+document.getElementById('out').innerHTML = `<div class="pair">${stage('light', 'wl')}${stage('dark', 'wd')}</div><h2>Harder test: the opposite desktop</h2><p class="sub">Light glass over a dark desktop, and dark glass over a light one. The text must still be easy to read.</p><div class="pair">${stage('light', 'wd')}${stage('dark', 'wl')}</div>`;
+
+/* ---------- Draw, drag, pick ---------- */
+const els = [...document.querySelectorAll('[data-draw]')]; let queued = false;
+function draw() { queued = false; frame();
+  const act = document.activeElement, typing = edit && act?.matches?.('.me input'), sel = typing ? [act.selectionStart, act.selectionEnd] : null;
+  for (const el of els) { el.innerHTML = D[el.dataset.draw](S.P, el);
+    if (el.hasAttribute('role')) { el.setAttribute('aria-valuenow', Math.round(S.shift / MIN)); el.setAttribute('aria-valuetext', `${dstr(S.P[0].w.day)}, ${tstr(S.P[0].w)} in India`); } }
+  if (sel && edit) { const n = edit.el.querySelector('.me input'); n.focus({ preventScroll: true }); n.setSelectionRange(...sel); } }
+const redraw = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+const STEP = 5 * MIN; // the slider stops every 5 minutes
+const goTo = t => { const n = floorMin(Date.now()); at = t === null || t === n ? null : Math.max(n - RANGE, Math.min(n + RANGE, t)); redraw(); };
+const setRaw = r => goTo(Math.abs(r) < STEP / 2 ? null : Math.round((Date.now() + r) / STEP) * STEP);
+function step(n) { const t = at ?? Date.now(); goTo(n > 0 ? (Math.floor(t / STEP) + 1) * STEP : (Math.ceil(t / STEP) - 1) * STEP); }
+let drag = null, dragged = false;
+addEventListener('pointerdown', e => { dragged = false; const z = e.target.closest('[data-drag]'); if (!z || e.button) return; const r = z.getBoundingClientRect(), c = [r.left + r.width / 2, r.top + r.height / 2];
+  drag = { k: z.dataset.drag, x: e.clientX, time: e.timeStamp, x0: e.clientX, y0: e.clientY, raw: S.moved ? S.shift : 0, c, a: Math.atan2(e.clientY - c[1], e.clientX - c[0]) }; });
+addEventListener('pointermove', e => { if (!drag) return; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 3) { dragged = true; document.body.classList.add('dragging'); } if (!dragged) return;
+  if (drag.k === 'dial') { const a = Math.atan2(e.clientY - drag.c[1], e.clientX - drag.c[0]); let d = a - drag.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; drag.a = a; drag.raw += d / (2 * Math.PI) * DAY; setRaw(drag.raw); }
+  else { // a slow drag moves half as far, so every 5-minute step can be reached
+    const dx = e.clientX - drag.x, slow = Math.abs(dx) / Math.max(1, e.timeStamp - drag.time) < .12; drag.x = e.clientX; drag.time = e.timeStamp;
+    drag.raw = Math.max(-RANGE, Math.min(RANGE, drag.raw + dx * +drag.k * (slow ? .48 : 1))); setRaw(drag.raw); } });
+const end = () => { drag = null; setTimeout(() => dragged = false); document.body.classList.remove('dragging'); }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
+addEventListener('keydown', e => { if (!e.target.matches?.('[role=slider]')) return; if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Home' || e.key === 'Escape') setRaw(0); else return; e.preventDefault(); });
+
+function parse(x) { // "3", "3pm", "3:07 pm", "307pm", "15:07" -> the next time your clock shows it
+  const m = x.trim().toLowerCase().match(/^(\d{1,2})(?:[:. ]?(\d{2}))?\s*(a|p|am|pm)?$/); if (!m) return null;
+  let h = +m[1], half = m[3]?.[0]; const min = +(m[2] || 0); if (min > 59 || h > 23 || (half && (h < 1 || h > 12))) return null;
+  const hours = half ? [h % 12 + (half === 'p' ? 12 : 0)] : h24 || h > 12 || h === 0 || m[1][0] === '0' ? [h] : [h % 12, h % 12 + 12];
+  const n = floorMin(Date.now()), w = wall(HOME, n);
+  return Math.min(...hours.flatMap(k => [0, 1].map(d => (w.day + d) * DAY + k * HR + min * MIN - w.off)).filter(t => t >= n));
+}
+function openEdit(el) { edit = { el, text: tstr(S.P[0].w), before: at }; draw(); const n = el.querySelector('.me input'); n.focus({ preventScroll: true }); n.select(); }
+function closeEdit(keep) { const { el, before } = edit; if (!keep) at = before; edit = null; draw(); el.focus({ preventScroll: true }); }
+addEventListener('pointerdown', e => { if (edit && !e.target.matches('.me input')) { const ok = parse(edit.text) !== null; closeEdit(ok); if (e.target.closest('.panel')) e.stopPropagation(); } }, true);
+document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (!a) return; if (a.dataset.act === 'now') setRaw(0); else if (a.dataset.act === 'edit') openEdit(a.closest('.panel')); });
+document.addEventListener('input', e => { if (!edit || !e.target.matches('.me input')) return; edit.text = e.target.value; const t = parse(edit.text); if (t === null) at = edit.before; else goTo(t); draw(); });
+document.addEventListener('keydown', e => { if (!edit || !e.target.matches('.me input')) return;
+  if (e.key === 'Enter') { e.preventDefault(); if (parse(edit.text) !== null) closeEdit(true); } else if (e.key === 'Escape') closeEdit(false);
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); goTo(floorMin(at ?? Date.now()) + (e.key === 'ArrowUp' ? MIN : -MIN)); frame(); edit.text = tstr(S.P[0].w); draw(); } });
+draw(); setInterval(redraw, 10000);
+</script></body></html>

@@ -1,0 +1,259 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Time Sorter: simple panel</title><style>
+/* ---------- Page (not the app) ---------- */
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecf0; color: #1b2233; font: 14px/1.5 -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.page { max-width: 1040px; margin: 0 auto; padding: 0 20px 80px; }
+.bar { position: sticky; top: 0; z-index: 50; background: #1b2233; color: #fff; padding: 10px 20px; }
+.bar > div { max-width: 1000px; margin: 0 auto; display: flex; gap: 14px; align-items: center; }
+.bar strong { flex: none; font-size: 13px; }
+#picks { flex: 1; margin: 0; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; max-height: 96px; overflow: auto; color: #dfe4ee; }
+.bar button { flex: none; font: 600 13px -apple-system, system-ui, sans-serif; border: 0; border-radius: 8px; padding: 9px 14px; background: #f3b93f; color: #1b2233; cursor: pointer; }
+h1 { font-size: 26px; line-height: 1.2; margin: 30px 0 8px; letter-spacing: -.01em; }
+h2 { font-size: 19px; margin: 52px 0 4px; }
+.lead, .sub { max-width: 68ch; margin: 0 0 14px; color: #444d61; }
+.opts { display: grid; gap: 18px; }
+.opts.small { grid-template-columns: repeat(auto-fit, minmax(316px, 1fr)); align-items: start; }
+.opt { background: #fff; border-radius: 14px; padding: 16px; cursor: pointer; outline: 1px solid #d3d8e0; min-width: 0; }
+.opt:hover { outline-color: #8a94a8; }
+.opt.on { outline: 3px solid #1b2233; }
+.ohead { display: flex; gap: 10px; align-items: center; }
+.ohead h3 { margin: 0; font-size: 15.5px; flex: 1; }
+.pick { font: 600 12px -apple-system, system-ui, sans-serif; border: 1px solid #8a94a8; background: #fff; color: #1b2233; border-radius: 7px; padding: 5px 11px; cursor: pointer; }
+.on .pick { background: #1b2233; color: #fff; border-color: #1b2233; }
+.opt p { margin: 5px 0 12px; color: #444d61; max-width: 74ch; }
+.rec { font-size: 13px; background: #fdf1d3; color: #4d3500; border-radius: 8px; padding: 7px 10px; margin: 0 0 12px; }
+.opt textarea { display: block; width: 100%; margin-top: 12px; font: 13px/1.4 -apple-system, system-ui, sans-serif; border: 1px solid #c3c9d4; border-radius: 8px; padding: 7px 9px; min-height: 36px; resize: vertical; color: inherit; background: #fff; }
+.opt textarea::placeholder { color: #667085; }
+.facts { font-size: 12.5px; color: #444d61; margin-top: 10px; }
+:focus-visible { outline: 3px solid #2f6fde !important; outline-offset: 2px; }
+[data-q="B"].small, [data-q="C"].small { grid-template-columns: repeat(auto-fit, minmax(min(100%,400px), 1fr)); }
+.mbar svg.ic, .menubar svg.ic { width: 16px; height: 16px; }
+.pair { display: flex; gap: 14px; flex-wrap: wrap; }
+
+/* ---------- App colours ---------- */
+.light { --ink: #1b2233; --ink2: #475066; --line: rgba(27,34,51,.13); --panel: rgba(247,248,251,.84); --solid: #f4f5f9; --lens: rgba(255,255,255,.74); --rim: rgba(255,255,255,.95); --edge: rgba(27,34,51,.16); --day: #f3b93f; --night: #8590b3; --accent: #a5341a; --fill: rgba(27,34,51,.07); --wall: linear-gradient(140deg,#a9c4d6,#d9d3c7 55%,#c3a79a); --mb: rgba(255,255,255,.55); }
+.dark { --ink: #f3f5fa; --ink2: #b7bfd0; --line: rgba(255,255,255,.13); --panel: rgba(27,31,43,.84); --solid: #1e2330; --lens: rgba(58,67,92,.76); --rim: rgba(255,255,255,.30); --edge: rgba(0,0,0,.5); --day: #d99a2b; --night: #66739f; --accent: #ffa283; --fill: rgba(255,255,255,.09); --wall: linear-gradient(140deg,#1b3040,#33304a 55%,#4c3036); --mb: rgba(0,0,0,.35); }
+.stage { background: var(--wall); border-radius: 12px; padding: 0 16px 22px; color: var(--ink); user-select: none; -webkit-user-select: none; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; }
+.mbar { align-self: stretch; margin: 0 -16px 8px; height: 26px; border-radius: 12px 12px 0 0; background: var(--mb); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.mbar i { display: flex; padding: 3px 8px; border-radius: 6px; background: var(--fill); }
+.panel { background: var(--panel); -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5); border-radius: 18px; box-shadow: inset 0 0 0 1px var(--rim), 0 0 0 .5px var(--edge), 0 14px 34px rgba(0,0,0,.24); overflow: hidden; font-size: 13px; line-height: 1.25; cursor: default; }
+.dark .panel { box-shadow: inset 0 0 0 .5px var(--rim), 0 0 0 .5px var(--edge), 0 14px 34px rgba(0,0,0,.4); }
+.chunk { background: var(--solid); color: var(--ink); border-radius: 12px; overflow: hidden; font-size: 13px; line-height: 1.25; user-select: none; -webkit-user-select: none; margin-top: 8px; }
+.chunk.pad { padding: 10px 12px; }
+.glass { background: var(--lens); -webkit-backdrop-filter: blur(7px) saturate(1.6); backdrop-filter: blur(7px) saturate(1.6); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 .75px var(--rim), 0 0 0 .5px var(--edge), 0 3px 10px rgba(0,0,0,.18); }
+[data-drag] { cursor: grab; touch-action: none; } .dragging, .dragging * { cursor: grabbing !important; }
+.tm { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .tm small { font-size: .72em; font-weight: 500; margin-left: 2px; }
+.s2 { color: var(--ink2); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nm { font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.tag { display: inline-block; background: var(--ink); color: var(--solid); font-size: 10.5px; line-height: 15px; font-weight: 600; padding: 0 5px; border-radius: 4px; white-space: nowrap; }
+.sun { display: inline-flex; align-items: center; gap: 3px; }
+svg.ic { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.head { height: 42px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.head b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.back { font: 600 11.5px -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; border: 0; border-radius: 12px; padding: 5px 10px; color: var(--accent); background: var(--fill); cursor: pointer; white-space: nowrap; }
+.foot { height: 44px; padding: 0 10px; display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); }
+.foot .sp { flex: 1; }
+.fb { height: 28px; min-width: 32px; padding: 0 8px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 500; }
+.fb svg.ic { width: 15px; height: 15px; }
+.fb.lab { padding: 0 12px; }
+
+/* simple panels */
+.p { width: 320px; padding-top: 8px; }
+.r { display: flex; align-items: center; gap: 6px; margin: 0 6px; padding: 0 10px; border-radius: 9px; }
+.r.me { background: var(--fill); } .r:hover { box-shadow: inset 0 0 0 1px var(--line); }
+.r .sp { flex: 1; } .r .tm { font-size: 18px; line-height: 21px; }
+.col { display: flex; flex-direction: column; gap: 1px; } .col.e { align-items: flex-end; }
+.r2 { height: 40px; } .r1 { height: 31px; }
+.r1 .tm { min-width: 74px; text-align: right; } .r1 .more, .r3 .more { display: none; gap: 8px; } .r1:hover .more, .r3:hover .more { display: inline-flex; } .r1:hover .less, .r3:hover .less { display: none; }
+.r3 { height: 46px; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; } .r3 > div { display: flex; align-items: center; gap: 6px; } .r3 svg.b { display: block; }
+.plan { padding: 8px 16px 6px; margin-top: 6px; border-top: 1px solid var(--line); }
+.plan > div:first-child { display: flex; justify-content: space-between; align-items: center; height: 26px; }
+.plan b { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* track + ruler */
+.track { position: relative; height: 32px; width: 288px; }
+.track .ln { position: absolute; left: 0; right: 0; top: 14px; height: 4px; border-radius: 2px; background: var(--night); }
+.track .now { position: absolute; left: 143px; top: 8px; width: 2px; height: 16px; background: var(--ink); }
+.track .kn { position: absolute; top: 4px; width: 36px; height: 24px; margin-left: -18px; border-radius: 12px; }
+.mrow { display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+.mrow + .mrow { border-top: 1px solid var(--line); }
+.mrow .tm { font-size: 16px; } .mrow .sp { flex: 1; }
+.mrow.hov { background: var(--fill); }
+.bigt { display: flex; gap: 18px; align-items: baseline; } .bigt .tm { font-size: 22px; }
+.menubar { display: flex; align-items: center; justify-content: flex-end; gap: 14px; height: 30px; padding: 0 12px; background: var(--wall); color: var(--ink); border-radius: 8px; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.menubar span { display: inline-flex; gap: 6px; align-items: center; }
+.cap { font-size: 12px; color: #444d61; margin: 10px 0 -2px; }
+</style></head><body>
+<div class="bar"><div><strong>My picks</strong><pre id="picks" aria-live="polite"></pre><button id="copy">Copy my picks</button></div></div>
+<div class="page">
+<h1>Simple panel, like Clocker</h1>
+<p class="lead">Same idea as Clocker: a list of places, one slider, a few buttons. What is better: about 40% less height, a clear Yesterday or Tomorrow label, a sun or moon for each place, and one click back to now.</p>
+<p class="lead">Drag the slider in any panel, or click a panel and use the ← → keys. Click a card to pick it. There are only three choices.</p>
+<h2>A. List</h2><p class="sub">Real size, light and dark. India is your local place, so it has a soft background and a house.</p><div class="opts" data-q="A"></div>
+<h2>B. Slider</h2><p class="sub">When you pick one, the panels above change to it.</p><div class="opts small" data-q="B"></div>
+<h2>C. Time format</h2><p class="sub">When you pick one, the whole page changes to it. You can switch it later in the ··· menu.</p><div class="opts small" data-q="C"></div>
+<h2>What I chose for you</h2><p class="sub">To keep this short, I set the rest. Write a note if you want something else.</p>
+<p class="sub">The menu bar keeps the plain clock icon. A favourite place shows its time next to it. Right-click a place to rename, favourite or remove it. Click a time to copy it. The ··· menu holds sort, 12 or 24 hour, shortcut, open at login and Quit. The slider reaches 24 hours back and 24 hours ahead.</p>
+</div>
+<script>
+/* ---------- Time and sun ---------- */
+const MIN = 6e4, HR = 36e5, DAY = 864e5, RANGE = 24 * HR;
+const PLACES = [
+  ['India', 'IN', 'Asia/Kolkata', 9.93, 76.27], ['Ireland', 'IE', 'Europe/Dublin', 53.35, -6.26],
+  ['Colombia', 'CO', 'America/Bogota', 4.71, -74.07], ['France', 'FR', 'Europe/Paris', 48.86, 2.35],
+  ['China', 'CN', 'Asia/Shanghai', 39.90, 116.41], ['Sri Lanka', 'LK', 'Asia/Colombo', 6.93, 79.85],
+  ['San Jose', 'SJ', 'America/Los_Angeles', 37.34, -121.89],
+].map(([name, code, tz, lat, lng], i) => ({ name, code, tz, lat, lng, i, home: i === 0, fav: i === 1,
+  f: new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }) }));
+const HOME = PLACES[0];
+const floorMin = t => Math.floor(t / MIN) * MIN;
+function wall(p, t) { // clock on the wall in place p at moment t
+  const o = {}; for (const x of p.f.formatToParts(t)) o[x.type] = +x.value;
+  const day = Date.UTC(o.year, o.month - 1, o.day) / DAY;
+  return { h: o.hour, m: o.minute, day, off: day * DAY + (o.hour * 60 + o.minute) * MIN - floorMin(t) };
+}
+const midnight = (p, day, off) => day * DAY - wall(p, day * DAY - off).off;
+function sunEvents(p, t) { // sunrise and sunset around t (standard sun position formula)
+  const R = Math.PI / 180, out = [], lw = -p.lng * R, phi = p.lat * R;
+  for (let k = -2; k <= 2; k++) {
+    const d = (t + k * DAY) / DAY - .5 + 2440588 - 2451545, n = Math.round(d - .0009 - lw / (2 * Math.PI));
+    const ds = .0009 + lw / (2 * Math.PI) + n, M = R * (357.5291 + .98560028 * ds);
+    const L = M + R * (1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + .0003 * Math.sin(3 * M)) + R * 102.9372 + Math.PI;
+    const dec = Math.asin(Math.sin(L) * Math.sin(R * 23.4397)), eq = .0053 * Math.sin(M) - .0069 * Math.sin(2 * L);
+    const w = Math.acos((Math.sin(-.833 * R) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+    const ms = j => (j + 2451545 + .5 - 2440588) * DAY, noon = ds + eq, set = ds + w / (2 * Math.PI) + eq;
+    out.push([ms(2 * noon - set), ms(set)]);
+  }
+  return out;
+}
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const wday = d => WD[new Date(d * DAY).getUTCDay()], dnum = d => new Date(d * DAY).getUTCDate();
+const dstr = d => `${wday(d)} ${dnum(d)} ${MO[new Date(d * DAY).getUTCMonth()]}`;
+let h24 = false, raw = 0, focus = 0;
+const tstr = w => { const m = String(w.m).padStart(2, '0'); return h24 ? `${String(w.h).padStart(2, '0')}:${m}` : `${w.h % 12 || 12}:${m} ${w.h < 12 ? 'am' : 'pm'}`; };
+const T = w => `<span class="tm">${tstr(w).replace(/ (am|pm)/, '<small>$1</small>')}</span>`;
+const dur = ms => { const m = Math.round(Math.abs(ms) / MIN), h = Math.floor(m / 60), r = m % 60; return (h ? h + 'h' : '') + (h && r ? ' ' : '') + (r || !h ? r + 'm' : ''); };
+const signed = ms => (ms < 0 ? '−' : '+') + dur(ms);
+function model(t, today) {
+  const hw = wall(HOME, t);
+  return PLACES.map(p => {
+    const w = wall(p, t), sun = sunEvents(p, t), next = sun.flat().find(x => x > t);
+    return { ...p, t, w, sun, diff: w.day - today, isDay: sun.some(([a, b]) => t >= a && t < b), next, nextW: wall(p, next), rise: sun.some(([a]) => a === next), off: w.off - hw.off, clock: w.h + w.m / 60 };
+  });
+}
+let S; // state for this frame
+function frame() {
+  const now = Date.now(); let t = now;
+  if (Math.abs(raw) >= 8 * MIN) t = Math.round((now + raw) / (15 * MIN)) * 15 * MIN;
+  const today = wall(HOME, now).day; S = { now, t, today, shift: t - now, moved: t !== now, P: model(t, today) };
+}
+
+/* ---------- Small parts ---------- */
+const I = {
+  clock: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.500V8l2.300 1.500"/>',
+  rise: '<path d="M1.5 13h13M4 10.5a4 4 0 0 1 8 0M8 5V1.5M6 3.3 8 1.4l2 1.9"/>', set: '<path d="M1.5 13h13M4 10.5a4 4 0 0 1 8 0M8 1.5V5M6 3.2 8 5.1l2-1.9"/>',
+  sun: '<circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/>', moon: '<path d="M13 9.6A5.8 5.8 0 0 1 6.4 3 5.8 5.8 0 1 0 13 9.6z" fill="currentColor"/>',
+  home: '<path d="M2 8 8 2.5 14 8M4 7v6.5h8V7"/>', star: '<path d="m8 1.8 1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4l-3.9 2.2.9-4.3-3.2-3 4.3-.5z" fill="currentColor"/>', staro: '<path d="m8 1.8 1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4l-3.9 2.2.9-4.3-3.2-3 4.3-.5z"/>',
+  plus: '<path d="M8 2.5v11M2.5 8h11"/>', copy: '<rect x="5.5" y="5.5" width="8" height="9" rx="1.8"/><path d="M10.5 3.2V3A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v6.5A1.5 1.5 0 0 0 3.6 11"/>',
+  pin: '<path d="M5.5 1.8h5M6.2 1.8v4.7L4 9.3h8L9.8 6.5V1.8M8 9.3v5"/>', more: '<path d="M3 8h.01M8 8h.01M13 8h.01" stroke-width="2.4"/>',
+  lanes: '<path d="M2.5 3.5h4M7.5 8h6M3.500 12.500h6" stroke-width="3"/><path d="M10.500 1v4M10.500 11v4"/>', half: '<circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/>',
+  arc: '<path d="M1.5 12a6.5 6.5 0 0 1 13 0M1 14.500h14"/><circle cx="11.800" cy="6.800" r="2.600" fill="currentColor"/>', dawn: '<path d="M1.500 11h13M4 11a4 4 0 0 1 8 0M8 2v2M2.800 5l1.300 1.200M13.200 5l-1.300 1.200M4 14h8"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true">${I[n]}</svg>`;
+const tag = p => p.diff === 0 ? '' : `<span class="tag">${p.diff === -1 ? '‹ Yesterday' : p.diff === 1 ? 'Tomorrow ›' : dstr(p.w.day)}</span>`;
+const offs = p => p.home ? 'Your time' : p.off === 0 ? 'Same time' : signed(p.off);
+const nm = p => `<span class="nm">${p.name}${p.home ? ic('home') : ''}${p.fav ? ic('star') : ''}</span>`;
+const sunl = p => `<span class="s2 sun">${ic(p.rise ? 'rise' : 'set')}${tstr(p.nextW)}</span>`;
+const dn = p => ic(p.isDay ? 'sun' : 'moon');
+const back = () => S.moved ? `<button class="back" data-act="now">Back to now</button>` : '';
+const foot = () => `<div class="foot"><span class="fb lab glass">${ic('copy')}Copy times</span><span class="sp"></span><span class="fb">${ic('plus')}</span><span class="fb">${ic('pin')}</span><span class="fb">${ic('more')}</span></div>`;
+let ruler = false;
+const knob = () => `<div class="track" data-drag="${RANGE / 144}"><div class="ln"></div><div class="now"></div><div class="kn glass" style="left:${(144 + S.shift / RANGE * 144).toFixed(1)}px"></div></div>`;
+function tape() {
+  let s = ''; const W = 288, px = HR / 24;
+  for (let q = -26; q <= 26; q++) { const m = (Math.round(S.t / (15 * MIN)) + q) * 15 * MIN, w = wall(HOME, m), x = (W / 2 + (m - S.t) / px).toFixed(1);
+    s += `<path d="M${x} ${w.m ? 9 : 4}V17" stroke="var(--ink2)" stroke-width="1.3"/>`;
+    if (!w.m && w.h % 2 === 0) s += `<text x="${x}" y="30" text-anchor="middle" font-size="10.5" fill="var(--ink2)">${h24 ? w.h : (w.h % 12 || 12) + (w.h < 12 ? 'am' : 'pm')}</text>`; }
+  return `<svg width="${W}" height="32" style="display:block" data-drag="${-px}"><rect width="${W}" height="32" fill="transparent"/>${s}<path d="M${W / 2} 1V20" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg>`;
+}
+const plan = r => `<div class="plan"><div><b>${S.moved ? `${dstr(S.P[0].w.day)}, ${tstr(S.P[0].w)}` : 'Now'}</b>${back() || '<span class="s2">Drag to plan a call</span>'}</div>${r ? tape() : knob()}</div>`;
+
+/* ---------- Mockups ---------- */
+const row = (p, k, body) => `<div class="r ${k}${p.home ? ' me' : ''}">${body}</div>`;
+function daybar(p) { // this place's own day, midnight to midnight
+  const W = 288, m0 = midnight(p, p.w.day, p.w.off), x = m => (m - m0) / DAY * W, s = p.sun.find(([a]) => a >= m0);
+  return `<svg class="b" width="${W}" height="12"><rect y="5" width="${W}" height="2" rx="1" fill="var(--night)"/><rect x="${x(s[0]).toFixed(1)}" y="2" width="${(x(s[1]) - x(s[0])).toFixed(1)}" height="8" rx="4" fill="var(--day)"/><path d="M${x(p.t).toFixed(1)} 0v12" stroke="var(--ink)" stroke-width="2.5"/></svg>`;
+}
+const wrap = rows => `<div class="p">${rows}${plan(ruler)}${foot()}</div>`;
+const D = {
+  two: () => wrap(S.P.map(p => row(p, 'r2', `${dn(p)}<div class="col">${nm(p)}<span class="s2">${tag(p)} ${offs(p)}</span></div><span class="sp"></span><div class="col e">${T(p.w)}${sunl(p)}</div>`)).join('')),
+  one: () => wrap(S.P.map(p => row(p, 'r1', `${dn(p)}${nm(p)}<span class="less">${tag(p)}</span><span class="sp"></span><span class="more"><span class="s2">${offs(p)}</span>${sunl(p)}</span>${T(p.w)}`)).join('')),
+  bar: () => wrap(S.P.map(p => row(p, 'r3', `<div>${nm(p)}${tag(p)}<span class="s2 less">${offs(p)}</span><span class="more">${sunl(p)}</span><span class="sp"></span>${T(p.w)}</div>${daybar(p)}`)).join('')),
+  s1: () => plan(false), s2: () => plan(true),
+  fmt: () => `<div class="bigt">${T(S.P[0].w)}${T(S.P[2].w)}</div>`,
+};
+
+/* ---------- Options ---------- */
+const names = {};
+function opt(v, title, text, mock, facts = '', rec = '') {
+  const sec = document.querySelector(`[data-q="${v[0]}"]`); names[v] = title;
+  sec.insertAdjacentHTML('beforeend', `<div class="opt" data-v="${v}"><div class="ohead"><h3>${v}. ${title}</h3><button class="pick" aria-pressed="false" aria-label="Pick ${v}">Pick</button></div><p>${text}</p>${rec ? `<div class="rec"><b>Recommended.</b> ${rec}</div>` : ''}${mock}${facts ? `<div class="facts">${facts}</div>` : ''}<textarea rows="1" placeholder="Note for ${v}" aria-label="Note for ${v}"></textarea></div>`);
+}
+const slider = 'tabindex="0" role="slider" aria-label="Move the time" aria-valuemin="-1440" aria-valuemax="1440"';
+const big = d => `<div class="pair">${['light', 'dark'].map(t => `<div class="stage ${t}"><div class="mbar"><i>${ic('clock')}</i></div><div class="panel" ${slider} data-draw="${d}"></div></div>`).join('')}</div>`;
+const small = (d, pad, slide) => ['light', 'dark'].map(t => `<div class="chunk ${t}${pad ? ' pad' : ''}" style="width:320px;max-width:100%" ${slide ? slider : ''} data-draw="${d}"></div>`).join('');
+
+opt('A1', 'Clean list', 'Two short lines for each place. Left: name, day and hour difference. Right: big time and the next sunrise (arrow up) or sunset (arrow down).', big('two'), '', 'It shows everything Clocker shows, with nothing hidden, in much less space.');
+opt('A2', 'Shortest list', 'One line for each place: sun or moon, name, day label, time. Move the mouse over a row to see the hour difference and the next sunrise or sunset.', big('one'), 'Best for a quick look. The details need the mouse.');
+opt('A3', 'List with a day bar', 'One line, with a thin 24-hour bar under it. The fat part is daylight and the mark is the time there. Move the mouse over a row to see the next sunrise or sunset.', big('bar'), 'Best for planning a call. A little busier than A1.');
+opt('B1', 'Plain slider', 'Drag the knob. The mark in the middle is now.', small('s1', 0, 1), '', 'Everyone knows how it works.');
+opt('B2', 'Ruler with hours', 'Drag the ruler. It shows your own hours, so you can go straight to 3pm.', small('s2', 0, 1), 'More exact, and closer to Clocker.');
+opt('C1', '8:37 am', '12-hour with small am and pm.', small('fmt', 1), '', 'You read Clocker this way now.');
+opt('C2', '08:37', '24-hour, like your Mac menu bar clock.', small('fmt', 1));
+
+/* ---------- Draw, drag, pick ---------- */
+const els = [...document.querySelectorAll('[data-draw]')]; let queued = false;
+function draw() { queued = false; frame();
+  for (const el of els) { const v = el.closest('.opt').dataset.v, keep = h24; if (v === 'C1') h24 = false; if (v === 'C2') h24 = true;
+    el.innerHTML = D[el.dataset.draw](S.P); h24 = keep;
+    if (el.hasAttribute('role')) { el.setAttribute('aria-valuenow', Math.round(S.shift / MIN)); el.setAttribute('aria-valuetext', `${dstr(S.P[0].w.day)}, ${tstr(S.P[0].w)} in India`); } } }
+const redraw = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+const setRaw = r => { raw = Math.max(-RANGE, Math.min(RANGE, r)); redraw(); };
+function step(n) { // go to the next or last quarter hour
+  const q = 15 * MIN, now = Date.now(), t = raw ? S.t : now; let to = n > 0 ? (Math.floor(t / q) + 1) * q : (Math.ceil(t / q) - 1) * q;
+  if (Math.abs(to - now) < 8 * MIN) to = raw ? now : to + n * q; setRaw(to - now); }
+let drag = null, dragged = false;
+addEventListener('pointerdown', e => { dragged = false; const z = e.target.closest('[data-drag]'); if (!z || e.button) return; const r = z.getBoundingClientRect(), c = [r.left + r.width / 2, r.top + r.height / 2];
+  drag = { k: z.dataset.drag, x: e.clientX, x0: e.clientX, y0: e.clientY, raw: S.moved ? S.shift : 0, c, a: Math.atan2(e.clientY - c[1], e.clientX - c[0]) }; });
+addEventListener('pointermove', e => { if (!drag) return; if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 3) { dragged = true; document.body.classList.add('dragging'); } if (!dragged) return;
+  if (drag.k === 'dial') { const a = Math.atan2(e.clientY - drag.c[1], e.clientX - drag.c[0]); let d = a - drag.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; drag.a = a; drag.raw += d / (2 * Math.PI) * DAY; setRaw(drag.raw); }
+  else setRaw(drag.raw + (e.clientX - drag.x) * +drag.k); });
+const end = () => { drag = null; setTimeout(() => dragged = false); document.body.classList.remove('dragging'); }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
+addEventListener('keydown', e => { if (!e.target.matches?.('[role=slider]')) return; if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Home' || e.key === 'Escape') setRaw(0); else return; e.preventDefault(); });
+
+const KEY = 'time-sorter-panel-2-2026-12-31'; let picks = {}, notes = {};
+try { ({ picks = {}, notes = {} } = JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+function showPicks() {
+  const lines = ['Time Sorter simple panel, 2026-12-31'], used = new Set();
+  for (const sec of document.querySelectorAll('.opts')) { const q = sec.dataset.q, vals = picks[q] || [];
+    for (const o of sec.children) { const on = vals.includes(o.dataset.v); o.classList.toggle('on', on); const b = o.querySelector('.pick'); b.textContent = on ? 'Picked' : 'Pick'; b.setAttribute('aria-pressed', on); }
+    lines.push(`${q}: ` + (vals.map(v => { used.add(v); return `${v} ${names[v]}${notes[v] ? ` (note: ${notes[v]})` : ''}`; }).join('; ') || '-')); }
+  for (const v in notes) if (notes[v] && !used.has(v)) lines.push(`Note on ${v}, not picked: ${notes[v]}`);
+  document.getElementById('picks').textContent = lines.join('\n');
+  h24 = (picks.C || [])[0] === 'C2'; ruler = (picks.B || [])[0] === 'B2';
+  try { localStorage.setItem(KEY, JSON.stringify({ picks, notes })); } catch {}
+  redraw();
+}
+document.addEventListener('click', e => {
+  if (dragged) { dragged = false; return; }
+  const a = e.target.closest('[data-act]'); if (a) { const x = a.dataset.act; if (x === 'now') setRaw(0); else if (x === 'focus') { focus = focus === +a.dataset.i ? 0 : +a.dataset.i; redraw(); } else step(+x); return; }
+  if (e.target.closest('[data-drag], textarea')) return;
+  const o = e.target.closest('.opt'); if (!o) return;
+  const v = o.dataset.v, q = v[0], cur = picks[q] || [], multi = o.parentElement.dataset.multi;
+  picks[q] = cur.includes(v) ? cur.filter(x => x !== v) : multi ? [...cur, v].sort() : [v]; showPicks();
+});
+for (const ta of document.querySelectorAll('textarea')) { const v = ta.closest('.opt').dataset.v; ta.value = notes[v] || ''; ta.addEventListener('input', () => { notes[v] = ta.value.trim().replace(/\s+/g, ' '); showPicks(); }); }
+document.getElementById('copy').addEventListener('click', async e => { const b = e.currentTarget, pre = document.getElementById('picks'); let ok = true;
+  try { await navigator.clipboard.writeText(pre.textContent); } catch { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); ok = document.execCommand('copy'); }
+  b.textContent = ok ? 'Copied' : 'Press ⌘C'; setTimeout(() => b.textContent = 'Copy my picks', 1600); });
+frame(); showPicks(); setInterval(redraw, 10000);
+</script></body></html>

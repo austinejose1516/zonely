@@ -1,0 +1,7 @@
+# XcodeGen output (regenerate with `make gen`)
+*.xcodeproj
+Zonely/Info.plist
+# Build output
+build/
+.DS_Store
+xcuserdata/

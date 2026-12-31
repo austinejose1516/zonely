@@ -1,0 +1,210 @@
+import AppKit
+import Observation
+
+/// One place with everything the panel shows about it at one moment.
+struct PlaceTime: Identifiable {
+    let place: Place
+    let wall: WallTime
+    /// Days away from the real today at home: -1 is yesterday, 1 is tomorrow.
+    let dayDifference: Int
+    let secondsFromHome: Int
+    let sun: Sun.State
+
+    var id: UUID { place.id }
+}
+
+@Observable
+final class AppModel {
+    enum Mode { case list, find, editTime }
+
+    static let sliderStep: TimeInterval = 5 * 60
+    static let sliderRange: TimeInterval = 24 * 3600
+    private static let undoSeconds = 8.0
+
+    let cities: CityIndex
+    private let store: UserDefaults
+    private var saved: SavedState { didSet { save() } }
+
+    private(set) var now = Date()
+    /// The moment the user plans for. Nil means now.
+    private(set) var planned: Date?
+    private(set) var newPlaceID: UUID?
+    private(set) var placesBeforeChange: [Place]?
+    private var undoTimer: Task<Void, Never>?
+    var mode = Mode.list
+
+    init(store: UserDefaults = .standard, cities: CityIndex = .bundled()) {
+        self.store = store
+        self.cities = cities
+        saved = store.data(forKey: SavedState.key)
+            .flatMap { try? JSONDecoder().decode(SavedState.self, from: $0) } ?? SavedState()
+        updateHome(zone: .current)
+    }
+
+    private func save() {
+        do {
+            store.set(try JSONEncoder().encode(saved), forKey: SavedState.key)
+        } catch {
+            NSLog("Could not save the settings: \(error)")
+        }
+    }
+
+    // MARK: Time
+
+    var shown: Date { planned ?? now }
+    var isPlanning: Bool { planned != nil }
+    var secondsFromNow: TimeInterval { planned.map { $0.timeIntervalSince(now.flooredToMinute) } ?? 0 }
+
+    func tick(_ date: Date = Date()) {
+        now = date
+    }
+
+    func plan(for date: Date?) {
+        let thisMinute = now.flooredToMinute
+        guard let date, date != thisMinute else { return planned = nil }
+        planned = min(max(date, thisMinute - Self.sliderRange), thisMinute + Self.sliderRange)
+    }
+
+    /// Moves to the closest 5-minute stop. Close to now, it goes back to now.
+    func slide(to secondsFromNow: TimeInterval) {
+        guard abs(secondsFromNow) >= Self.sliderStep / 2 else { return plan(for: nil) }
+        let target = now.timeIntervalSince1970 + secondsFromNow
+        plan(for: Date(timeIntervalSince1970: (target / Self.sliderStep).rounded() * Self.sliderStep))
+    }
+
+    func step(forward isForward: Bool) {
+        let position = shown.timeIntervalSince1970 / Self.sliderStep
+        let stop = isForward ? position.rounded(.down) + 1 : position.rounded(.up) - 1
+        plan(for: Date(timeIntervalSince1970: stop * Self.sliderStep))
+    }
+
+    func time(for place: Place) -> PlaceTime {
+        let wall = WallTime(shown, in: place.zone)
+        return PlaceTime(
+            place: place,
+            wall: wall,
+            dayDifference: wall.day - WallTime(now, in: home.zone).day,
+            secondsFromHome: wall.offset - WallTime(shown, in: home.zone).offset,
+            sun: Sun.state(at: shown, latitude: place.latitude, longitude: place.longitude)
+        )
+    }
+
+    func clockText(_ time: WallTime) -> String {
+        TimeText.clock(time, is24Hour: is24Hour)
+    }
+
+    /// Favourite places for the menu bar. Always the real time, never the planned one.
+    var menuBarText: String {
+        rows.filter(\.isFavourite)
+            .map { "\($0.name) \(clockText(WallTime(now, in: $0.zone)))" }
+            .joined(separator: "   ")
+    }
+
+    // MARK: Places
+
+    var home: Place { saved.home }
+
+    var rows: [Place] {
+        let others = saved.places.filter { !($0.name == home.name && $0.zoneID == home.zoneID) }
+        switch saved.sort {
+        case .added: return others
+        case .name: return others.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case .time: return others.sorted { $0.zone.secondsFromGMT(for: shown) < $1.zone.secondsFromGMT(for: shown) }
+        }
+    }
+
+    func existingPlace(at spot: Place) -> Place? {
+        ([home] + saved.places).first { $0.isSameSpot(as: spot) }
+    }
+
+    func add(_ city: Place) {
+        guard existingPlace(at: city) == nil else { return }
+        let place = Place(name: city.name, region: city.region, zoneID: city.zoneID, latitude: city.latitude, longitude: city.longitude)
+        changePlaces { $0.append(place) }
+        newPlaceID = place.id
+        mode = .list
+    }
+
+    func remove(_ place: Place) {
+        changePlaces { $0.removeAll { $0.id == place.id } }
+    }
+
+    func undoLastChange() {
+        guard let placesBeforeChange else { return }
+        saved.places = placesBeforeChange
+        forgetLastChange()
+    }
+
+    func rename(_ place: Place, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        update(place) { $0.name = name }
+    }
+
+    func toggleFavourite(_ place: Place) {
+        update(place) { $0.isFavourite.toggle() }
+    }
+
+    private func update(_ place: Place, change: (inout Place) -> Void) {
+        if place.id == home.id { return change(&saved.home) }
+        guard let index = saved.places.firstIndex(where: { $0.id == place.id }) else { return }
+        change(&saved.places[index])
+    }
+
+    private func changePlaces(_ change: (inout [Place]) -> Void) {
+        forgetLastChange()
+        placesBeforeChange = saved.places
+        change(&saved.places)
+        undoTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.undoSeconds))
+            guard !Task.isCancelled else { return }
+            self?.forgetLastChange()
+        }
+    }
+
+    private func forgetLastChange() {
+        undoTimer?.cancel()
+        placesBeforeChange = nil
+        newPlaceID = nil
+    }
+
+    /// When the Mac moves to another time zone, that zone becomes home and the old home stays in the list.
+    func updateHome(zone: TimeZone) {
+        guard zone.identifier != home.zoneID, let city = cities.biggestCity(in: zone.identifier) else { return }
+        let oldHome = home
+        let known = saved.places.first { $0.zoneID == zone.identifier }
+        let isWholeCountry = cities.hasOneZone(country: city.region)
+        saved.home = known ?? Place(
+            name: isWholeCountry ? city.region : city.name, region: city.region,
+            zoneID: city.zoneID, latitude: city.latitude, longitude: city.longitude
+        )
+        if !saved.places.contains(where: { $0.id == oldHome.id }) { saved.places.insert(oldHome, at: 0) }
+    }
+
+    // MARK: Settings
+
+    var is24Hour: Bool {
+        get { saved.is24Hour }
+        set { saved.is24Hour = newValue }
+    }
+
+    var theme: Theme {
+        get { saved.theme }
+        set { saved.theme = newValue }
+    }
+
+    var sort: SortOrder {
+        get { saved.sort }
+        set { saved.sort = newValue }
+    }
+
+    var shortcut: Shortcut {
+        get { saved.shortcut }
+        set { saved.shortcut = newValue }
+    }
+
+    func panelDidClose() {
+        mode = .list
+        planned = nil
+    }
+}

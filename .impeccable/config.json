@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "docs/design/options/panel-3-2026-12-31.html"
+        ],
+        "createdAt": "2026-12-31T04:03:03.293Z",
+        "reason": "Claude: the gradient is a fake desktop wallpaper behind the mockup, used to test the frosted glass. It is not part of the app design."
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "docs/design/options/add-place-2026-12-31.html"
+        ],
+        "createdAt": "2026-12-31T04:07:54.550Z",
+        "reason": "Claude: the gradient is a fake desktop wallpaper behind the mockup, used to test the frosted glass. It is not part of the app design."
+      }
+    ]
+  }
+}

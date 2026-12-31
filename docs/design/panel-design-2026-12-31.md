@@ -1,0 +1,88 @@
+# Zonely: main panel design
+
+Status: approved by Austine on 2026-12-31. Built in Swift, version 0.1.0.
+
+Mockups: `docs/design/options/panel-3-2026-12-31.html` (panel) and `docs/design/options/add-place-2026-12-31.html` (add a place)
+
+## Goal
+
+A simple world clock in the menu bar. It does two jobs: a quick look at a time, and finding a time for a call. It works like Clocker, but it is easier to read and takes less height.
+
+## Layout, top to bottom
+
+The panel is 320 points wide and about 490 high with 7 places.
+
+1. **Your time.** Its own box with a soft background. Sun or moon, name (17 points), house icon and date (13 points) on the left. Time on the right at 34 points. The sun or moon and the name line up with the rows below. When the day is Yesterday or Tomorrow, the date is short ("Fri 1") so the label fits.
+2. **Other places.** One row each, 44 points high.
+   - Left: sun or moon, name, then the day label and the hour difference.
+   - Right: the time at 22 points. Nothing sits under it.
+3. **Slider.** Shows "Now", or for example "+14h 30m from now" with a Back to now button.
+4. **Buttons.** Add place on the left, More (···) on the right.
+
+## Spacing
+
+- All text, icons and the slider line up 20 points from the sides.
+- The box and the row highlight sit 8 points from the sides, with 12 points of padding inside.
+- There are 8 points between the box, the list and the slider.
+
+## Rules
+
+- **Day label:** a solid label with an arrow, "‹ Yesterday" or "Tomorrow ›". Today has no label. A day further away shows its date.
+- Yesterday and Tomorrow are counted from the real today at your local place, also when the slider moves.
+- **Day or night:** a sun or moon icon, from the real sunrise and sunset. Colour is never the only sign.
+- **Sunrise and sunset:** the next one replaces the hour difference when the mouse is over a place. In your own box, it replaces the date.
+- **Slider:** 24 hours back and 24 hours ahead. It stops every 5 minutes of your local time. The ← → keys move it 5 minutes. A slow drag moves about half as far, because 1 point is about 10 minutes at normal speed. The time you set stays fixed until you go back to now.
+- **Exact minute:** click your own time, or the pencil next to "Now", and type. All places change while you type. Return sets it, Esc cancels, and ↑ ↓ move 1 minute. A click outside the box also closes it: it keeps a valid time, or goes back to the old one.
+  - It accepts 3pm, 3:07 pm, 307pm and 15:07.
+  - It always means the next time your clock shows it. At 9:39 am, "8 am" means tomorrow. Without am or pm, "3" means the next 3 o'clock.
+  - If the time is not valid, the box gets a coloured edge and a tip: "Try 3:07 pm or 15:07".
+- **Time format:** 12-hour with small am and pm. A switch in More changes it to 24-hour.
+- **Theme:** light and dark. It follows macOS at first. A switch in More sets it to Same as macOS, Light or Dark.
+- **Look:** the whole panel is frosted glass. The desktop shows through as soft colour, not as clear shapes. Your time sits on a lighter glass box. The slider knob and the Add place button are glass too.
+- **Easy to read first:** the text must stay clear on any desktop, also light glass on a dark desktop and dark glass on a light one. If "Reduce transparency" is on in macOS, the panel uses a solid background.
+
+## Add a place
+
+It happens inside the same panel. No new window.
+
+1. Click Add place, or press ⌘N. A search box takes the place of the list and the slider. Your time stays at the top. With 7 places, the panel height does not change.
+2. Type a city or a country. Before you type, six common cities show. Each result shows the city, the region, the time there, and the day label or hour difference.
+3. Press Return or click a result. The list comes back with the new place at the end. The row flashes once and fades in about 1.5 seconds, so it does not look selected. An Undo button stays for 8 seconds.
+
+- ↑ ↓ move in the results. Esc or Cancel goes back.
+- Accents do not matter: "san jose" also finds San José in Costa Rica.
+- A place you already have shows a check mark and cannot be added again. If you renamed it, the result says so: "Added as Ireland".
+- No result: "No place found", with a tip to check the spelling or type the country.
+- The place gets the city name. Right-click to rename it.
+- The city list is inside the app, so search works with no internet.
+
+## Other functions
+
+- Click the time of another place to copy that one time.
+- Right-click a place: rename, favourite, remove.
+- A favourite place has a star, and its time shows next to the menu bar icon.
+- **Menu bar icon:** a small timeline. Three short bars that start at different times, with a line for now. One colour, so macOS can make it black or white to fit the menu bar.
+- More holds: sort (time difference, name, label), 12 or 24 hour, theme, keyboard shortcut, open at login, Quit.
+- Your local place follows the time zone of the Mac.
+
+## Approaches
+
+| Approach | Good | Not good |
+|---|---|---|
+| Glass lens over day lanes, sky, ring, four boxes | New, strong for planning | Too much to learn |
+| **Clean list (picked)** | Simple, familiar, nothing to learn | Less visual help for planning |
+| One-line list | Shortest | Hides the hour difference |
+| List with day bars | Better for planning | Busier |
+
+## Not now
+
+Work hours that overlap, typing a time for another place, like "3pm Ireland", copy in a Slack format, weekend and holiday marks, and a longer slider range.
+
+Not planned: a button that copies all times, a pin to keep the panel open, extra colour themes, text size, calendar and meetings, reminders, iCloud sync, export and import, and a desktop widget.
+
+## To check when we build
+
+- The source of the city list. It needs name, region, time zone and position. GeoNames is one option, and it asks for a credit line in the app.
+- Sunrise and sunset need one city for each place. The mockup uses Kochi, Dublin, Bogotá, Paris, Beijing, Colombo and San Jose (California).
+- The mockup only copies the glass look in a browser. Compare the real macOS 26 glass with it, and check the small grey text on light and dark desktops.
+- With many places, the list scrolls. Your time, the slider and the buttons stay in place.
